@@ -1,12 +1,11 @@
 import type { NextConfig } from "next";
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   experimental: {
     agentFeedback: true,
+    globalNotFound: true,
   },
-  cacheComponents: true,
-  partialPrefetching: true,
   turbopack: {
     rules: {
       "*.css": {
@@ -16,5 +15,8 @@ const nextConfig: NextConfig = {
     },
   },
 };
+
+// La preproduzione usa le risorse Cloudflare reali anche con `npm run dev`.
+initOpenNextCloudflareForDev({ remoteBindings: true });
 
 export default nextConfig;

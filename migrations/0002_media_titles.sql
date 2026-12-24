@@ -1,0 +1,2 @@
+ALTER TABLE media ADD COLUMN title TEXT;
+ALTER TABLE media ADD COLUMN description TEXT;

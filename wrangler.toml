@@ -1,0 +1,58 @@
+name = "cgv"
+# Entry point generato da OpenNext (`npx opennextjs-cloudflare build` / `npm run build:worker`).
+# NON deve puntare a src/index.ts: quel file non esiste in un progetto Next.js.
+main = ".open-next/worker.js"
+compatibility_date = "2026-12-21"
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
+
+# ---------------------------------------------------------------------------
+# Asset statici generati da OpenNext (client Next.js + public/)
+# ---------------------------------------------------------------------------
+[assets]
+directory = ".open-next/assets"
+binding = "ASSETS"
+
+# ---------------------------------------------------------------------------
+# Variabili d'ambiente (stringhe segrete/complesse da impostare nel dashboard
+# Cloudflare o tramite `wrangler secret put`)
+# ---------------------------------------------------------------------------
+[vars]
+SESSION_SECRET = ""
+CSRF_SECRET = ""
+NEXT_PUBLIC_SITE_URL = "http://localhost:3000"
+
+# ---------------------------------------------------------------------------
+# Database SQLite (D1) - creare con: wrangler d1 create cgv-database
+# Poi copiare database_id qui sotto.
+# ---------------------------------------------------------------------------
+[[d1_databases]]
+binding = "CGV_DB"
+database_name = "cgv-database"
+database_id = "63a1496b-3cfc-4860-8521-9000cacadf57"
+migrations_dir = "migrations"
+remote = true
+
+# ---------------------------------------------------------------------------
+# Object storage per file/documenti (R2) - creare con:
+# wrangler r2 bucket create cgv-media
+# ---------------------------------------------------------------------------
+[[r2_buckets]]
+binding = "CGV_MEDIA"
+bucket_name = "cgv-media"
+remote = true
+
+# ---------------------------------------------------------------------------
+# Cache pubblica (KV) - creare con: wrangler kv:namespace create "CGV_CACHE"
+# Poi copiare id (e preview_id) qui sotto.
+# ---------------------------------------------------------------------------
+[[kv_namespaces]]
+binding = "CGV_CACHE"
+id = "fd33eeb4319c4a228791e75a962dd1c6"
+preview_id = "fd33eeb4319c4a228791e75a962dd1c6"
+remote = true
+
+# ---------------------------------------------------------------------------
+# Cron per backup automatici D1 + R2 (ogni 6 ore)
+# ---------------------------------------------------------------------------
+[triggers]
+crons = ["0 */6 * * *"]

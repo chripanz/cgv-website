@@ -1,36 +1,90 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CGV — Comitato Genitori I.T.S. Viganò
 
-## Getting Started
+Sito Next.js del Comitato Genitori I.T.S. Viganò di Merate. Il pannello amministrativo gestisce pagine, notizie, persone, documenti, impostazioni e account. I dati strutturati sono su Cloudflare D1, i file su R2 e lo snapshot pubblico su KV.
 
-First, run the development server:
+## Avvio in locale
 
-```bash
+Requisiti: Node.js 20 o successivo, npm e accesso al progetto Cloudflare per operazioni remote.
+
+```powershell
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Apri `http://localhost:3000`. `next.config.ts` abilita i binding remoti di OpenNext e `wrangler.toml` imposta `remote = true` per D1, R2 e KV. La preproduzione usa quindi le risorse Cloudflare anche se il frontend viene servito da `localhost`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Per aggiornare lo schema della preproduzione controlla e applica le migrazioni **remote**:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```powershell
+npx wrangler d1 migrations list cgv-database --remote
+npx wrangler d1 migrations apply cgv-database --remote
+```
 
-## Learn More
+Il database locale Wrangler va usato solo per sviluppo isolato. Non è il database usato dal flusso di preproduzione descritto qui. Se serve creare un ambiente locale isolato, i comandi sono:
 
-To learn more about Next.js, take a look at the following resources:
+```powershell
+npx wrangler d1 migrations list cgv-database --local
+npx wrangler d1 migrations apply cgv-database --local
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Wrangler applica tutte le migrazioni segnate come pendenti nell’ambiente selezionato. Se il database è stato aggiornato manualmente ma Wrangler le mostra ancora pendenti, fermati e allinea lo storico prima di applicarle per evitare di ripetere `ALTER TABLE`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Per il normale aggiornamento di un database esistente, applica le migrazioni pendenti. `schema.sql` descrive lo schema completo per consultazione e inizializzazione; non eseguirlo sopra un database già popolato.
 
-## Deploy on Vercel
+## Configurazione Cloudflare
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+`wrangler.toml` definisce:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- D1: `cgv-database`, binding `CGV_DB`.
+- R2: bucket `cgv-media`, binding `CGV_MEDIA`.
+- KV: namespace `CGV_CACHE`.
+
+Verifica che gli ID in `wrangler.toml` puntino alle risorse dell’ambiente desiderato. Per autenticarti a Cloudflare usa `npx wrangler login`. Le variabili segrete vanno configurate nell’ambiente, non salvate nel repository. `.env` è ignorato da Git: non condividerlo.
+
+Per inizializzare dati editoriali su un database vuoto esamina `scripts/seed.sql` prima di eseguirlo: contiene un account iniziale e dati di esempio. Cambia subito la password dell’account dopo il primo accesso. Non eseguire il seed su un database con dati senza controllare ogni statement.
+
+## Build e deploy
+
+```powershell
+npm run build:worker
+npm run preview
+npm run deploy
+```
+
+`npm run build` esegue la build Next.js standard. Per il deploy Workers usa i comandi OpenNext indicati sopra.
+
+## Pannello amministrativo
+
+- `/admin/contents`: pagine e sezioni con editor visuale e anteprima.
+- `/admin/news`: notizie con editor visuale, pulsanti, HTML, riordino drag and drop e pubblicazione.
+- `/admin/people`: persone, ruoli e foto profilo.
+- `/admin/media`: solo verbali.
+- `/admin/files`: documenti richiamabili nei contenuti.
+- `/admin/settings`: coppie chiave/valore.
+- `/admin/settings/usage`: predefiniti e punti d’uso delle chiavi.
+- `/admin/admins`: account amministrativi.
+- `/admin/password`: cambio password dell’account corrente.
+- `/admin/docs`: manuale operativo e guida HTML.
+
+Le pagine e le notizie supportano segnaposto come `{cgv_email}` e `{file_statuto.link}`. I file caricati nell’archivio File rendono disponibili `.link`, `.nome` e `.desc` usando il nome variabile assegnato.
+
+Un solo amministratore può avere `is_superadmin = 1`. Dopo la migrazione 0004, assegnalo dal database:
+
+```sql
+UPDATE admins SET is_superadmin = 1 WHERE username = 'username_scelto';
+```
+
+L’indice univoco impedisce di assegnare il flag a più account. L’eliminazione degli altri account è disponibile solo al superamministratore.
+
+## Cache pubblica
+
+Il sito pubblico legge lo snapshot versionato da KV. Le modifiche pubblicate ricostruiscono la cache; se un aggiornamento non appare, usa **Ricostruisci cache** nella dashboard. Le bozze e gli elementi in attesa non vengono pubblicati.
+
+## Manutenzione
+
+- Schema D1 e migrazioni: `schema.sql` e `migrations/`.
+- Log amministrativi: `/admin/logs`.
+- Backup: il Worker usa il cron configurato in `wrangler.toml`; i backup D1/R2 vengono archiviati nel bucket R2.
+- Guida completa per chi gestisce il sito: `/admin/docs` dopo l’accesso.
+
+Per errori D1 nel flusso di preproduzione controlla lo storico remoto con `npx wrangler d1 migrations list cgv-database --remote`. Per errori di upload controlla il binding R2 e le dimensioni/formati consentiti.

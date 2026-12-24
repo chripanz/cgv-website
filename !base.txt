@@ -1,0 +1,74 @@
+allora, utilizzando tutte le skill e tutti i plugn che hai e capendo quali ti possono tornare utili, creami un sito che sarà destinato al Comitato Genitori I.T.S. Viganò Merate (acronimo di CGV). Voglio che tu utilizzi un layout moderno e che sia degno di nota, ma che allo stesso tempo risulti professionale. ora ti spiego anche tutto quello che voglio all'interno di questo sito. Inanzitutto la struttura la deciderai tu secondo cosa ritieni più opportuno, ti sarà affidata inoltre la stesura del sito, del layout, di eventuali animazioni (non invadenti).
+Ti do giusto due dritte:
+-	Il sito deve avere un pannello di AMMINISTRAZIONE accessibile solo tramite delle credenziali che saranno gestite in un database sqlite.
+-	Tutte le informazioni del sito che potrebbero cambiare nel tempo / che potrebbe essere bisogno modificarle fai sii che siano modificabili dal pannello di amministrazione che si basa sul database. Fai sii che in assenza di database o se ci sono problemi con il db la dashboard è INACCESSIBILE per motivi di sicurezza, che il sito web sia inaccessibile.
+-	Il layout dovrà essere: si degno di nota, ma allo stesso tempo professionale basandoti su Next.JS con react e tutte le tecnologie che ti mette a disposizione per semplificarti la vita.
+-	Prima di iniziare a creare il sito fammi delle domande se ci sono delle cose che non ti sono proprio chiare o dei dubbi che hai, non dare NULLA per scontato.
+Ti serve altro? Prima di rispondermi però dai un occhiata a ciò che hai sotto, che contiene tutte le informazioni che ti possono servire.
+
+
+HOME (LANDING PAGE) 
+________________________________________
+CHI SIAMO
+La nostra missione: 
+Il Comitato Genitori dell'Istituto Tecnico Statale "Francesco Viganò" (CGV) è un organismo autonomo e indipendente, riconosciuto dalla normativa scolastica, formato dai rappresentanti di classe e da tutti i genitori degli studenti iscritti che desiderano partecipare.
+Crediamo che la scuola funzioni meglio quando le famiglie sono presenti in modo costruttivo. Non ci sostituiamo agli organi istituzionali, ma lavoriamo al loro fianco per:
+•	Rappresentare le esigenze delle famiglie portando proposte e segnalazioni costruttive alla Dirigenza e al Consiglio d'Istituto.
+•	Sostenere la didattica finanziando progetti extra-curriculari, potenziamento linguistico/informatico e dotazioni tecnologiche.
+•	Creare comunità offrendo momenti di confronto su temi educativi e pratici legati all'età delle scuole superiori.
+Ogni euro raccolto attraverso le iniziative del Comitato viene interamente ceduto alla scuola la quale finanzierà i vari progetti rivolti agli studenti.
+LO STATUTO
+Il funzionamento, gli organi e le finalità del Comitato sono regolati dal nostro Statuto ufficiale, approvato dall'Assemblea dei Genitori. Dare la possibilità di accederci (https://www.issvigano.edu.it/wp-content/uploads/2026/11/statutoCGVrev1novembre2025.pdf) 
+I Referenti del CGV
+Per garantire continuità organizzativa, l'assemblea dei genitori elegge un gruppo di coordinamento:
+•	Presidente: [Nome e Cognome]
+•	Vicepresidente: [Nome e Cognome]
+•	Segretario: [Nome e Cognome]
+•	Referenti Mercatino Libri: [Nomi e Cognomi]
+•	Referente DSA e BES: [Nome e Cognome] 
+// Dare la possibilità di inserire più di un Nome e Cognome, dato che gli incarichi potrebbero essere ricoperti da più persone.
+I Verbali delle Assemblee del CGV
+Dare la possibilità di pubblicare i verbali delle riunioni senza modificare il codice del sito per garantire la massima trasparenza verso tutte le famiglie. 
+Consiglio di Istituto – CDI
+•	Cos’è il CDI:
+Il Consiglio di Istituto è l'organo di governo della scuola in cui sono rappresentate tutte le componenti: Dirigente Scolastico, docenti, personale ATA, studenti e genitori (4 rappresentanti eletti ogni tre anni). Il CDI delibera su aspetti fondamentali della vita scolastica, tra cui il bilancio, il regolamento d'istituto, l'organizzazione dei viaggi d'istruzione e l'adattamento del calendario scolastico.
+o	Dare la possibilità di inserire i Rappresentanti dei Genitori in CDI in carica: [Nomi e Cognomi dei 4 rappresentanti].
+•	Delibere del CDI: DARE LA POSSIBILITà DI VISITARE LA PAGINA DEL CDI (https://www.issvigano.edu.it/consiglio-di-istituto/).
+Contatti del CGV
+Alle scuole superiori il percorso dura cinque anni e il ricambio dei genitori è continuo: abbiamo sempre bisogno di nuove energie e nuove idee! Non serve prendere impegni gravosi: puoi partecipare alle assemblee, dare disponibilità per un turno al Mercatino Libri o mettere a disposizione una tua competenza.
+•	Email: [cgviganomerate@gmail.com] // modificabile
+•	Social: [Link Instagram], [Link Facebook] e eventualmente altri // modificabile
+________________________________________
+NEWS
+Qui saranno presenti le news che verranno pubblicate quando disponibili. Tra queste ci saranno anche le Iniziative (Però al momento sarà vuota) e Scuola (Dove ci sarà il calendario delle festività scolastico e l’orario scolastico di tutte le classi). Questo sarà uno spazio dinamico/blog dove pubblicare comunicazioni, resoconti degli eventi passati, convocazioni delle assemblee e avvisi urgenti. NESSUN guest potrà modificare le cose qui presenti,  e non ci sarà un modulo di login per accedere e pubblicare come su un blog vero e proprio. A Pubblicare, Modificare o Cancellare gli articoli saranno solo e solamente gli AMMINISTRATORI nella loro dashboard apposita.
+
+Scuola
+•	Calendario scolastico visitabile tramite un link // link modificabile
+•	Orario scolastico visitabile tramite un link // link modificabile
+
+
+________________________________________
+Cos’è il registro elettronico
+È lo strumento digitale ufficiale utilizzato dalla scuola per comunicare con le famiglie. Attraverso il registro i genitori possono monitorare in tempo reale assenze, ritardi, voti, argomenti svolti in classe, compiti assegnati, note disciplinari, circolari della Dirigenza e prenotare i colloqui con i docenti.
+•	Accesso: Le credenziali vengono fornite dalla segreteria didattica all'inizio del primo anno sulla mail dello studente insieme alle istruzioni per accedere.
+Rappresentanti (non) per caso
+Essere eletti rappresentanti di classe è un'opportunità preziosa per partecipare attivamente al percorso scolastico dei propri figli, senza bisogno di essere esperti di normativa scolastica.
+•	Cosa fa il rappresentante: Partecipa ai Consigli di Classe, fa da portavoce delle esigenze e delle proposte dei genitori della classe, mantiene i contatti con il Comitato Genitori e aiuta a diffondere le informazioni importanti.
+•	Consigli pratici quando si diventa rappresentante di classe:
+1.	Crea un gruppo WhatsApp/broadcast di classe solo per comunicazioni scolastiche, mantenendo un tono costruttivo.
+2.	Prima di ogni Consiglio di Classe, raccogliere eventuali osservazioni generali dei genitori (evitando di portare in consiglio singoli casi personali, che vanno gestiti nei colloqui individuali).
+3.	Partecipare alle assemblee del CGV per confrontarti con gli altri rappresentanti dell'Istituto.
+Libri di testo (Listini ufficiali e Mercatino Libri Usati)
+•	Specificare che prima di acquistare qualsiasi volume verificare sempre i codici ISBN sugli elenchi ufficiali divisi per classe e indirizzo pubblicati dalla scuola: link modificabile
+Regolamento Mercatino Libri Usati CGV
+Il Comitato Genitori organizza il Mercatino dei Libri Usati per aiutare le famiglie a risparmiare e raccogliere fondi per la scuola.
+•	Cosa consegnare: Libri di testo adottati per l'anno scolastico [XXXX/XXXX] in buono stato (completi di pagine e allegati, senza strappi o danni che ne influiscono l’uso o la lettura), camici da laboratorio.
+•	Prezzi e rimborsi: I libri vengono venduti al [50%] del prezzo di copertina; al proprietario viene rimborsato il [40%] e il restante [10%] viene trattenuto dal CGV per poi finire nelle casse della scuola dove servirà a finanziare i progetti scolastici.
+•	Calendario link dove sarà presente il calendario (modificabile):
+•	Regole importanti: Per consegnare e ritirare è necessario conservare la ricevuta nominativa. I libri venduti con formula "visto e piaciuto" non si cambiano. I libri invenduti o i rimborsi non ritirati entro la data ultima si intendono donati al Comitato Genitori.
+// il mercatino non sarà sempre aperto, quando non sarà aperto verrà specificato sul sito. (tutto che viene settato dalla dashboard dagli amministratori)
+DSA: la famiglia a chi può rivolgersi
+Affrontare le scuole superiori con un Disturbo Specifico dell'Apprendimento (DSA) o un Bisogno Educativo Speciale (BES) richiede una buona alleanza tra famiglia, ragazzi e docenti.
+•	Riferimenti interni alla scuola: Per la consegna della diagnosi, la stesura e il monitoraggio del Piano Didattico Personalizzato (PDP), le famiglie possono contattare il Docente Referente DSA/BES dell'Istituto tramite la segreteria didattica o consultare la sezione al link (https://www.issvigano.edu.it/bes/).
+•	Sportello di ascolto: L'Istituto mette inoltre a disposizione uno sportello psicologico/pedagogico gratuito su appuntamento per studenti e genitori.
+

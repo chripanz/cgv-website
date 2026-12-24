@@ -1,0 +1,2 @@
+ALTER TABLE news_articles
+ADD COLUMN is_pinned INTEGER NOT NULL DEFAULT 0;
