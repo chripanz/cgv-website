@@ -94,5 +94,5 @@ export async function POST(request: Request) {
     maxAge: 8 * 60 * 60,
   });
 
-  return NextResponse.json({ ok: true, csrfToken });
+  return NextResponse.json({ ok: true, csrfToken, mustChangePassword: Number(admin.must_change_password) === 1 });
 }

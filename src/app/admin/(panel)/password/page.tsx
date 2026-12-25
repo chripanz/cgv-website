@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { adminJson } from "@/components/admin/admin-fetch";
 import { AdminPageHeader, ErrorBanner } from "@/components/admin/ui";
 
 export default function PasswordPage() {
+  const router = useRouter();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -20,11 +22,12 @@ export default function PasswordPage() {
       const response = await adminJson("/api/admin/account/password", { method: "PUT", body: { currentPassword, newPassword } });
       if (!response.ok) { const result = await response.json().catch(() => ({})); throw new Error(result.error || "Modifica non riuscita."); }
       setCurrentPassword(""); setNewPassword(""); setConfirmPassword(""); setNotice("Password aggiornata. Le altre sessioni sono state chiuse.");
+      router.replace("/admin/dashboard"); router.refresh();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Modifica non riuscita."); }
     finally { setSaving(false); }
   }
 
-  return <div className="space-y-7"><AdminPageHeader eyebrow="Account personale" title="Cambia password" description="Aggiorna le credenziali del tuo account amministratore." />
+  return <div className="space-y-7"><AdminPageHeader eyebrow="Account personale" title="Imposta la tua password" description="Al primo accesso questo passaggio è obbligatorio. Puoi usare la stessa pagina anche per aggiornarla in seguito." />
     <section className="panel max-w-2xl p-5 sm:p-7">{error && <ErrorBanner>{error}</ErrorBanner>}{notice && <p role="status" className="mb-4 border border-ok/25 bg-ok/10 px-4 py-3 text-sm text-ok">{notice}</p>}
       <form onSubmit={submit} className="space-y-4">
         <div><label htmlFor="current-password" className="field-label">Password attuale</label><input id="current-password" type="password" autoComplete="current-password" required value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} className="field" /></div>

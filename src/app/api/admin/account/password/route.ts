@@ -15,7 +15,7 @@ export async function PUT(request: Request) {
   if (typeof body.currentPassword !== "string" || typeof body.newPassword !== "string" || body.newPassword.length < 10 || body.newPassword.length > 200) return NextResponse.json({ error: "Inserisci la password attuale e una nuova password di almeno 10 caratteri." }, { status: 400 });
   if (!await comparePassword(body.currentPassword, session.admin.password_hash)) return NextResponse.json({ error: "La password attuale non è corretta." }, { status: 403 });
   const passwordHash = await hashPassword(body.newPassword);
-  await qRun(`UPDATE admins SET password_hash = ?, updated_at = ? WHERE id = ?`, [passwordHash, new Date().toISOString(), session.admin.id]);
+  await qRun(`UPDATE admins SET password_hash = ?, must_change_password = 0, updated_at = ? WHERE id = ?`, [passwordHash, new Date().toISOString(), session.admin.id]);
   await qRun(`DELETE FROM sessions WHERE admin_id = ? AND id != ?`, [session.admin.id, session.session.id]);
   await logAdminAction({ adminId: session.admin.id, action: "change_password", targetType: "admin", targetId: session.admin.id, details: {}, ip });
   return NextResponse.json({ ok: true });

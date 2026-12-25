@@ -11,6 +11,7 @@ export interface Admin {
   role: string;
   is_active: boolean;
   is_superadmin?: boolean | number;
+  must_change_password?: boolean | number;
   created_at: string;
   updated_at: string;
 }

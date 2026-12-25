@@ -65,8 +65,8 @@ export async function Footer() {
         </div>
       </div>
 
-      <div className="border-t border-line">
-        <div className="shell flex flex-col gap-3 py-4 text-xs text-fog sm:flex-row sm:items-center sm:justify-between">
+      <div className="shell border-t border-line">
+        <div className="flex flex-col gap-3 py-4 text-xs text-fog sm:flex-row sm:items-center sm:justify-between">
           <p>© {year} {links.siteName}</p>
           <div className="flex items-center gap-5">
             <Link href="/admin/login" className="transition-colors hover:text-paper">Accesso amministratori</Link>

@@ -118,15 +118,15 @@ export default function PeoplePage() {
         </div>)}
       </div>
     </section>
-    <form onSubmit={createPerson} className="panel grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_90px_auto] lg:items-end">
+    <form onSubmit={createPerson} className="panel grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_90px_auto] lg:items-start">
       <div><label className="field-label" htmlFor="person-name">Nome e cognome</label><input id="person-name" className="field" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required /></div>
       <div><label className="field-label" htmlFor="person-role">Ruolo</label><select id="person-role" className="field" value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value })} required>{roles.map((role) => <option key={role.role_key} value={role.role_key}>{role.label}</option>)}</select></div>
       <div><label className="field-label" htmlFor="person-photo">Immagine profilo (facoltativa)</label><input id="person-photo" list="profile-images" className="field" value={form.photo_url} onChange={(event) => setForm({ ...form, photo_url: event.target.value })} placeholder="Scegli o incolla un URL" /><label className="mt-2 block text-xs text-fog">Carica qui una foto <input type="file" accept="image/jpeg,image/png,image/webp" className="mt-1 block w-full text-xs" disabled={uploadingFor === "new"} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadProfileImage(file, undefined, form.name); event.target.value = ""; }} /></label><datalist id="profile-images">{images.map((image) => <option key={image.id} value={`/api/media/${image.id}`}>{image.title || image.filename}</option>)}</datalist></div>
       <div><label className="field-label" htmlFor="person-order">Ordine</label><input id="person-order" type="number" className="field" value={form.order_index} onChange={(event) => setForm({ ...form, order_index: Number(event.target.value) })} /></div>
-      <button disabled={saving || roles.length === 0} className="btn btn-marker h-[42px]">Aggiungi</button>
+      <button disabled={saving || roles.length === 0} className="btn btn-marker h-[42px] lg:mt-[1.65rem]">Aggiungi</button>
     </form>
     {loading ? <LoadingState label="Caricamento nominativi…" /> : <div className="space-y-3">
-      {people.map((person) => <div key={person.id} className="panel grid gap-3 p-4 sm:grid-cols-[56px_1.2fr_1fr_1fr_80px_auto] sm:items-center">
+      {people.map((person) => <div key={person.id} className="panel grid gap-3 p-4 sm:grid-cols-[56px_1.2fr_1fr_1fr_80px_auto] sm:items-start">
         {person.photo_url ? <img src={person.photo_url} alt="" className="h-14 w-14 border border-line object-cover" /> : <span className="flex h-14 w-14 items-center justify-center border border-line bg-surface-2 text-fog"><UsersIcon className="h-5 w-5" /></span>}
         <input aria-label="Nome" className="field" value={person.name} onChange={(event) => setPeople((current) => current.map((item) => item.id === person.id ? { ...item, name: event.target.value } : item))} />
         <select aria-label="Ruolo" className="field" value={person.role} onChange={(event) => setPeople((current) => current.map((item) => item.id === person.id ? { ...item, role: event.target.value } : item))}>{roles.map((role) => <option key={role.role_key} value={role.role_key}>{role.label}</option>)}</select>

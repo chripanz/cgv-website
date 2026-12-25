@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS admins (
   role          TEXT NOT NULL DEFAULT 'admin',
   is_active     INTEGER NOT NULL DEFAULT 1,
   is_superadmin INTEGER NOT NULL DEFAULT 0,
+  must_change_password INTEGER NOT NULL DEFAULT 1,
   created_at    TEXT NOT NULL,
   updated_at    TEXT NOT NULL
 );

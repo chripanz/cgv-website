@@ -15,6 +15,8 @@ const ACTION_LABELS: Record<string, string> = {
   upload: "Caricamento",
   delete_file: "Eliminazione file",
   disable_admin: "Disattivazione admin",
+  enable_admin: "Riattivazione admin",
+  change_password: "Cambio password",
 };
 
 function actionTone(action: string): string {
@@ -29,7 +31,10 @@ export default async function LogsPage() {
   let logs: any[] = [];
   try {
     const rows = await q<any>(
-      `SELECT * FROM admin_logs ORDER BY created_at DESC LIMIT 100`,
+      `SELECT admin_logs.*, admins.username AS admin_username
+       FROM admin_logs
+       LEFT JOIN admins ON admins.id = admin_logs.admin_id
+       ORDER BY admin_logs.created_at DESC LIMIT 100`,
     );
     logs = Array.isArray(rows) ? rows : [];
   } catch {
@@ -85,10 +90,8 @@ export default async function LogsPage() {
                           })
                         : "—"}
                     </td>
-                    <td className="whitespace-nowrap font-mono text-xs text-mist">
-                      {log.admin_id
-                        ? `${String(log.admin_id).slice(0, 8)}…`
-                        : "sistema"}
+                    <td className="whitespace-nowrap text-xs text-mist">
+                      {log.admin_username || (log.admin_id ? "Account rimosso" : "Sistema")}
                     </td>
                     <td>
                       <span
