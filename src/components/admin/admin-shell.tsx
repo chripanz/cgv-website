@@ -66,9 +66,13 @@ function currentSection(pathname: string): string {
 
 function NavList({
   pathname,
+  isSuperAdmin,
+  mustChangePassword,
   onNavigate,
 }: {
   pathname: string;
+  isSuperAdmin: boolean;
+  mustChangePassword: boolean;
   onNavigate?: () => void;
 }) {
   return (
@@ -82,7 +86,7 @@ function NavList({
             {group.label}
           </p>
           <ul className="mt-2 space-y-0.5">
-            {group.items.map((item) => {
+            {group.items.filter((item) => (!mustChangePassword || item.href === "/admin/password") && (item.href !== "/admin/admins" || isSuperAdmin)).map((item) => {
               const active = isActive(pathname, item.href);
               return (
                 <li key={item.href}>
@@ -131,9 +135,13 @@ function SidebarBrand() {
 
 export function AdminShell({
   username,
+  isSuperAdmin,
+  mustChangePassword,
   children,
 }: {
   username: string;
+  isSuperAdmin: boolean;
+  mustChangePassword: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname() ?? "/admin";
@@ -162,7 +170,7 @@ export function AdminShell({
       {/* Sidebar desktop */}
       <aside className="hidden w-[264px] shrink-0 flex-col border-r border-line bg-night-2 lg:sticky lg:top-0 lg:flex lg:h-screen">
         <SidebarBrand />
-        <NavList pathname={pathname} />
+        <NavList pathname={pathname} isSuperAdmin={isSuperAdmin} mustChangePassword={mustChangePassword} />
         <div className="border-t border-line p-4">
           <Link
             href="/"
@@ -203,6 +211,8 @@ export function AdminShell({
             </div>
             <NavList
               pathname={pathname}
+              isSuperAdmin={isSuperAdmin}
+              mustChangePassword={mustChangePassword}
               onNavigate={() => setMobileOpen(false)}
             />
             <div className="border-t border-line p-4">

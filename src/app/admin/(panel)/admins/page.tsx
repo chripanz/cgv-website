@@ -12,7 +12,6 @@ import { UserCogIcon } from "@/components/public/icons";
 
 const ROLE_LABELS: Record<string, string> = {
   admin: "Amministratore",
-  editor: "Redattore",
 };
 
 export default function AdminsPage() {
@@ -26,7 +25,6 @@ export default function AdminsPage() {
   const [form, setForm] = useState({
     username: "",
     password: "",
-    role: "admin",
   });
 
   async function loadAdmins() {
@@ -37,9 +35,9 @@ export default function AdminsPage() {
         setAdmins(Array.isArray(data?.admins) ? data.admins : []);
         setCanDisable(Boolean(data?.can_disable));
         setCanDelete(Boolean(data?.can_delete));
-      } else setError("Caricamento account non riuscito. Controlla l’accesso e lo schema del database locale.");
+      } else setError("Caricamento account non riuscito. Controlla l’accesso e la connessione al database.");
     } catch {
-      setError("Impossibile caricare gli account. Controlla la connessione e la migrazione locale del database.");
+      setError("Impossibile caricare gli account. Controlla la connessione al database.");
     } finally {
       setLoading(false);
     }
@@ -78,7 +76,7 @@ export default function AdminsPage() {
       });
       if (res.ok) {
         setNotice(`Amministratore «${form.username}» creato.`);
-        setForm({ username: "", password: "", role: "admin" });
+        setForm({ username: "", password: "" });
         await loadAdmins();
       } else {
         const data = await res.json().catch(() => ({}));
@@ -95,7 +93,7 @@ export default function AdminsPage() {
       <AdminPageHeader
         eyebrow="Sistema"
         title="Amministratori"
-        description="Gestisci gli account del pannello. Gli account possono essere disattivati; l’eliminazione definitiva è riservata al superamministratore."
+        description="Gestisci gli account del pannello. Solo il superamministratore può disattivarli, riattivarli o eliminarli."
       />
 
       <div className="grid items-start gap-5 lg:grid-cols-[360px_minmax(0,1fr)]">
@@ -153,24 +151,10 @@ export default function AdminsPage() {
                 type="password"
                 autoComplete="new-password"
                 required
-                minLength={6}
-                placeholder="Almeno 6 caratteri"
+                minLength={10}
+                placeholder="Almeno 10 caratteri"
                 className="field"
               />
-            </div>
-            <div>
-              <label htmlFor="new-role" className="field-label">
-                Ruolo
-              </label>
-              <select
-                id="new-role"
-                value={form.role}
-                onChange={(e) => setForm({ ...form, role: e.target.value })}
-                className="field"
-              >
-                <option value="admin">Amministratore</option>
-                <option value="editor">Redattore</option>
-              </select>
             </div>
 
             <button

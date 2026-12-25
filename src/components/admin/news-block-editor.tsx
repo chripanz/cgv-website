@@ -107,7 +107,7 @@ export function NewsBlockEditor({ initialValue, onChange, label = "Contenuto" }:
     const block = { id: crypto.randomUUID(), html };
     commit([...blocks, block]);
     setAddMenuOpen(false);
-    if (kind !== "divider") requestAnimationFrame(() => { editorRefs.current.get(block.id)?.focus(); setActiveId(block.id); });
+    if (kind !== "divider") requestAnimationFrame(() => { editorRefs.current.get(block.id)?.focus({ preventScroll: true }); setActiveId(block.id); });
   }
 
   function runCommand(command: string, value?: string) {

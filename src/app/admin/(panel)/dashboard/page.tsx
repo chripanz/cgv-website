@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { getAdminFromRequest } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { AdminPageHeader } from "@/components/admin/ui";
 import { RebuildCacheButton } from "@/components/admin/rebuild-cache-button";
@@ -22,11 +24,13 @@ async function safeList(sql: string): Promise<any[]> {
 }
 
 export default async function Dashboard() {
+  const session = await getAdminFromRequest(await cookies()).catch(() => null);
+  const isSuperAdmin = Number(session?.admin.is_superadmin) === 1;
   const [contents, news, media, admins] = await Promise.all([
     safeList(`SELECT id, status FROM contents`),
     safeList(`SELECT id, status FROM news_articles`),
     safeList(`SELECT id, kind FROM media`),
-    safeList(`SELECT id, is_active FROM admins`),
+    isSuperAdmin ? safeList(`SELECT id, is_active FROM admins`) : Promise.resolve([]),
   ]);
 
   const publishedContents = contents.filter(
@@ -54,12 +58,12 @@ export default async function Dashboard() {
       note: "documenti pubblicati",
       href: "/admin/media",
     },
-    {
+    ...(isSuperAdmin ? [{
       label: "Amministratori",
       value: admins.length,
       note: `${activeAdmins} attivi`,
       href: "/admin/admins",
-    },
+    }] : []),
   ];
 
   const actions = [
@@ -93,12 +97,12 @@ export default async function Dashboard() {
       text: "Email, social, link alla scuola e stato del Mercatino.",
       icon: SettingsIcon,
     },
-    {
+    ...(isSuperAdmin ? [{
       href: "/admin/admins",
       title: "Amministratori",
       text: "Gestisci chi può accedere al pannello.",
       icon: UserCogIcon,
-    },
+    }] : []),
     {
       href: "/admin/logs",
       title: "Log attività",

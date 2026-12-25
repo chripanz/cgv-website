@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { assertAdmin } from "@/lib/route-auth";
-import { q, qRun } from "@/lib/db";
+import { q, qFirst, qRun } from "@/lib/db";
 import { logAdminAction } from "@/lib/logging";
 import { rebuildPublicCache } from "@/lib/cache-rebuild";
 import { r2Put, r2Delete } from "@/lib/r2";

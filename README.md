@@ -41,7 +41,7 @@ Per il normale aggiornamento di un database esistente, applica le migrazioni pen
 
 Verifica che gli ID in `wrangler.toml` puntino alle risorse dell’ambiente desiderato. Per autenticarti a Cloudflare usa `npx wrangler login`. Le variabili segrete vanno configurate nell’ambiente, non salvate nel repository. `.env` è ignorato da Git: non condividerlo.
 
-Per inizializzare dati editoriali su un database vuoto esamina `scripts/seed.sql` prima di eseguirlo: contiene un account iniziale e dati di esempio. Cambia subito la password dell’account dopo il primo accesso. Non eseguire il seed su un database con dati senza controllare ogni statement.
+Per inizializzare dati editoriali su un database vuoto esamina `scripts/seed.sql` prima di eseguirlo: contiene un account iniziale e dati di esempio. Al primo accesso il pannello obbliga l’amministratore a impostare una password personale prima di poter usare le altre sezioni. Non eseguire il seed su un database con dati senza controllare ogni statement.
 
 ## Build e deploy
 
@@ -64,17 +64,17 @@ npm run deploy
 - `/admin/settings/usage`: predefiniti e punti d’uso delle chiavi.
 - `/admin/admins`: account amministrativi.
 - `/admin/password`: cambio password dell’account corrente.
-- `/admin/docs`: manuale operativo e guida HTML.
+- `/admin/docs`: guida pratica per usare il pannello.
 
 Le pagine e le notizie supportano segnaposto come `{cgv_email}` e `{file_statuto.link}`. I file caricati nell’archivio File rendono disponibili `.link`, `.nome` e `.desc` usando il nome variabile assegnato.
 
-Un solo amministratore può avere `is_superadmin = 1`. Dopo la migrazione 0004, assegnalo dal database:
+Un solo amministratore può avere `is_superadmin = 1`. Dopo le migrazioni, assegnalo dal database:
 
 ```sql
 UPDATE admins SET is_superadmin = 1 WHERE username = 'username_scelto';
 ```
 
-L’indice univoco impedisce di assegnare il flag a più account. L’eliminazione degli altri account è disponibile solo al superamministratore.
+L’indice univoco impedisce di assegnare il flag a più account. Solo il superamministratore può vedere la pagina Amministratori, creare account, attivarli, disattivarli o eliminarli. La migrazione 0005 richiede a ogni account esistente di cambiare password al prossimo accesso.
 
 ## Cache pubblica
 
@@ -85,6 +85,6 @@ Il sito pubblico legge lo snapshot versionato da KV. Le modifiche pubblicate ric
 - Schema D1 e migrazioni: `schema.sql` e `migrations/`.
 - Log amministrativi: `/admin/logs`.
 - Backup: il Worker usa il cron configurato in `wrangler.toml`; i backup D1/R2 vengono archiviati nel bucket R2.
-- Guida completa per chi gestisce il sito: `/admin/docs` dopo l’accesso.
+- Guida pratica per gli amministratori: `/admin/docs` dopo l’accesso.
 
 Per errori D1 nel flusso di preproduzione controlla lo storico remoto con `npx wrangler d1 migrations list cgv-database --remote`. Per errori di upload controlla il binding R2 e le dimensioni/formati consentiti.

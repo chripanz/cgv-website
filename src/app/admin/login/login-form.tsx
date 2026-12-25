@@ -22,7 +22,8 @@ export default function LoginForm() {
         body: { username: fd.get("username"), password: fd.get("password") },
       });
       if (res.ok) {
-        router.push("/admin/dashboard");
+        const data = await res.json().catch(() => ({}));
+        router.push(data.mustChangePassword ? "/admin/password" : "/admin/dashboard");
         router.refresh();
       } else {
         const data = await res.json().catch(() => ({}));

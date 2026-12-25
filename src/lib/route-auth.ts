@@ -20,6 +20,11 @@ export async function assertAdmin(request: Request, requireCsrf = false): Promis
     err.status = 401;
     throw err;
   }
+  if (Number(result.admin.must_change_password) === 1 && new URL(request.url).pathname !== "/api/admin/account/password") {
+    const err: any = new Error("Per continuare devi cambiare la password.");
+    err.status = 428;
+    throw err;
+  }
   if (requireCsrf) {
     const headerToken = request.headers.get("x-csrf-token");
     const cookieToken = (cookieStore.get(CSRF_COOKIE)?.value) ?? null;
@@ -33,8 +38,8 @@ export async function assertAdmin(request: Request, requireCsrf = false): Promis
   return { admin: result.admin, ip };
 }
 
-export async function assertSuperAdmin(request: Request): Promise<{ admin: any; ip: string }> {
-  const result = await assertAdmin(request, true);
+export async function assertSuperAdmin(request: Request, requireCsrf = true): Promise<{ admin: any; ip: string }> {
+  const result = await assertAdmin(request, requireCsrf);
   if (Number(result.admin.is_superadmin) !== 1) {
     const err: any = new Error("Questa operazione è riservata al superamministratore.");
     err.status = 403;

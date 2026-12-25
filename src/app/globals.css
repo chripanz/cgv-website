@@ -150,6 +150,11 @@
   .document-drag-handle:active { cursor: grabbing; }
   .document-drag-handle span { width: 12px; height: 1.5px; background: currentColor; }
   .document-editable { min-height: 3.4rem; max-width: 76ch; width: 100%; margin-inline: auto; padding: 0.9rem 0.5rem; outline: none; }
+  .document-editable h1, .document-editable h2, .document-editable h3, .document-editable h4 { color: var(--color-paper); font-family: var(--font-sans); font-weight: 650; line-height: 1.18; }
+  .document-editable h1 { margin-top: 0.5rem; font-size: clamp(1.8rem, 4vw, 2.6rem); }
+  .document-editable h2 { margin-top: 2.4rem; font-size: clamp(1.55rem, 3vw, 2rem); }
+  .document-editable h3 { margin-top: 1.8rem; font-size: 1.35rem; }
+  .document-editable h4 { margin-top: 1.5rem; font-size: 1.15rem; }
   .document-editable.is-focused { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 24%, transparent); }
   .document-editable:focus-visible { outline: none; }
   .document-remove { align-self: start; margin: 0.4rem; color: var(--color-fog); font-size: 1.15rem; line-height: 1; opacity: 0.5; }

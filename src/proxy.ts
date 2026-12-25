@@ -32,7 +32,7 @@ export async function proxy(request: NextRequest) {
   if (pathname === "/admin/login") {
     try {
       const result = await getAdminFromRequest(request.cookies);
-      if (result?.admin) return NextResponse.redirect(new URL("/admin/dashboard", request.url));
+      if (result?.admin) return NextResponse.redirect(new URL(Number(result.admin.must_change_password) === 1 ? "/admin/password" : "/admin/dashboard", request.url));
     } catch { /* Il form rimane accessibile se il database non risponde. */ }
     return NextResponse.next();
   }
@@ -52,6 +52,13 @@ export async function proxy(request: NextRequest) {
 
   if (!admin) {
     return NextResponse.redirect(new URL("/admin/login", request.url));
+  }
+
+  if (Number(admin.must_change_password) === 1 && pathname !== "/admin/password") {
+    return NextResponse.redirect(new URL("/admin/password", request.url));
+  }
+  if ((pathname === "/admin/admins" || pathname.startsWith("/admin/admins/")) && Number(admin.is_superadmin) !== 1) {
+    return NextResponse.redirect(new URL("/admin/dashboard", request.url));
   }
 
   return NextResponse.next();

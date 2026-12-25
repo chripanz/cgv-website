@@ -12,16 +12,20 @@ export default async function AdminLayout({
   children: React.ReactNode;
 }) {
   let username = "admin";
+  let isSuperAdmin = false;
+  let mustChangePassword = false;
 
   try {
     const cookieStore = await cookies();
     const result = await getAdminFromRequest(cookieStore);
     if (result?.admin?.username) {
       username = result.admin.username;
+      isSuperAdmin = Number(result.admin.is_superadmin) === 1;
+      mustChangePassword = Number(result.admin.must_change_password) === 1;
     }
   } catch {
     // In caso di errore il proxy ha già bloccato l'accesso (503/redirect).
   }
 
-  return <AdminShell username={username}>{children}</AdminShell>;
+  return <AdminShell username={username} isSuperAdmin={isSuperAdmin} mustChangePassword={mustChangePassword}>{children}</AdminShell>;
 }
