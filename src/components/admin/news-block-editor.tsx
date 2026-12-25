@@ -12,9 +12,12 @@ function safeHref(value: string) {
 }
 
 function sanitizeHtml(html: string): string {
-  if (typeof DOMParser === "undefined") return html;
+  if (typeof DOMParser === "undefined") return "";
   const parsed = new DOMParser().parseFromString(html, "text/html");
-  parsed.querySelectorAll("script,style,iframe,object,embed,form,input,button").forEach((element) => element.remove());
+  // Remove inert/template containers before walking the allowlist. Their
+  // contents are not returned by body.querySelectorAll and could otherwise be
+  // unwrapped into active markup after the sanitizer pass.
+  parsed.querySelectorAll("script,style,iframe,object,embed,form,input,button,template,noscript,svg,math").forEach((element) => element.remove());
   Array.from(parsed.body.querySelectorAll("*"))
     .reverse()
     .forEach((element) => {

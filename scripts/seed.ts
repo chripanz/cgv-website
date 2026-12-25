@@ -2,7 +2,7 @@
  * scripts/seed.ts
  *
  * Popola Cloudflare D1 con i dati di default del CGV (ricavati da !base.txt):
- *  - primo amministratore (username: admin, password: cgv_admin_2026)
+ *  - primo amministratore (la password va fornita tramite SEED_ADMIN_PASSWORD)
  *  - impostazioni chiave/valore
  *  - contenuti (pagine/sezioni) e persone/referenti
  *
@@ -30,12 +30,17 @@ function run(sql: string, params: unknown[] = []) {
 
 async function main() {
   // --- Primo amministratore ---
+  const initialPassword = process.env.SEED_ADMIN_PASSWORD;
+  if (!initialPassword || initialPassword.length < 12 || initialPassword.length > 200) {
+    throw new Error("SEED_ADMIN_PASSWORD è obbligatoria e deve contenere da 12 a 200 caratteri.");
+  }
+  if (initialPassword === "cgv_admin_2026") throw new Error("La password iniziale pubblica non è consentita.");
   const adminId = crypto.randomUUID();
-  const passwordHash = await bcrypt.hash("cgv_admin_2026", 10);
+  const passwordHash = await bcrypt.hash(initialPassword, 10);
 
   await run(
-    `INSERT OR IGNORE INTO admins (id, username, password_hash, role, is_active, created_at, updated_at)
-     VALUES (?, ?, ?, 'admin', 1, ?, ?)`,
+    `INSERT OR IGNORE INTO admins (id, username, password_hash, role, is_active, must_change_password, created_at, updated_at)
+     VALUES (?, ?, ?, 'admin', 1, 1, ?, ?)`,
     [adminId, "admin", passwordHash, now, now],
   );
 
@@ -164,9 +169,7 @@ async function main() {
   // --- News: inizialmente vuota (come richiesto da !base.txt) ---
 
   console.log("Seed completato con successo.");
-  console.log(
-    `Amministratore predefinito: username=admin, password=cgv_admin_2026 (cambiarla al primo accesso).`,
-  );
+  console.log("Credenziale iniziale admin creata; cambiare la password al primo accesso.");
   console.log(
     "Costruisci poi la cache pubblica dal pannello admin (pulsante 'Ricostruisci cache').",
   );

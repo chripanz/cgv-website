@@ -3,8 +3,21 @@ import { assertAdmin } from "@/lib/route-auth";
 import { q, qFirst, qRun } from "@/lib/db";
 import { logAdminAction } from "@/lib/logging";
 import { rebuildPublicCache } from "@/lib/cache-rebuild";
+import { SITE_SETTING_CATALOG } from "@/lib/setting-catalog";
+import { readJsonObject } from "@/lib/input-validation";
 
 const validKey = (key: unknown): key is string => typeof key === "string" && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/.test(key);
+const knownKeys = new Set<string>(SITE_SETTING_CATALOG.map((item) => item.key));
+const urlKeys = new Set(["social_facebook", "social_instagram", "cgv_statuto_url", "scuola_registro_url", "scuola_calendario_url", "scuola_orario_url", "libri_link_listini", "mercatino_link_calendario"]);
+function validValue(key: unknown, value: unknown): value is string {
+  if (typeof key !== "string" || !knownKeys.has(key) || typeof value !== "string" || value.length > 2000) return false;
+  if (urlKeys.has(key) && value !== "") {
+    try { const url = new URL(value); if (!(["https:", "http:"].includes(url.protocol) && !url.username && !url.password)) return false; }
+    catch { return false; }
+  }
+  if (key === "cgv_email" && value !== "" && (value.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))) return false;
+  return true;
+}
 
 export async function GET(request: Request) {
   try {
@@ -25,14 +38,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: e.message }, { status: e.status ?? 401 });
   }
 
-  let body: { key?: string; value?: string };
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Corpo richiesta non valido." }, { status: 400 });
-  }
+  const parsed = await readJsonObject(request, 8 * 1024);
+  if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: parsed.status });
+  const body = parsed.value as { key?: string; value?: string };
   const { key, value } = body;
-  if (!validKey(key) || typeof value !== "string") {
+  if (!validKey(key) || !validValue(key, value)) {
     return NextResponse.json({ error: "Chiave o valore non valido." }, { status: 400 });
   }
 
@@ -72,12 +82,11 @@ export async function PUT(request: Request) {
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: e.status ?? 401 });
   }
-  let body: { previousKey?: string; key?: string; value?: string };
-  try { body = await request.json(); } catch {
-    return NextResponse.json({ error: "Corpo richiesta non valido." }, { status: 400 });
-  }
+  const parsed = await readJsonObject(request, 8 * 1024);
+  if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: parsed.status });
+  const body = parsed.value as { previousKey?: string; key?: string; value?: string };
   const { previousKey, key, value } = body;
-  if (!validKey(previousKey) || !validKey(key) || typeof value !== "string") {
+  if (!validKey(previousKey) || !knownKeys.has(previousKey) || !validKey(key) || !validValue(key, value)) {
     return NextResponse.json({ error: "Chiave o valore non valido." }, { status: 400 });
   }
   const existing = await qFirst<any>(`SELECT key FROM settings WHERE key = ?`, [previousKey]);

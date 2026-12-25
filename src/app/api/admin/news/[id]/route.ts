@@ -3,6 +3,7 @@ import { assertAdmin } from "@/lib/route-auth";
 import { qFirst, qRun } from "@/lib/db";
 import { logAdminAction } from "@/lib/logging";
 import { rebuildPublicCache } from "@/lib/cache-rebuild";
+import { isContentStatus, isSlug, readJsonObject } from "@/lib/input-validation";
 
 export async function GET(
   request: Request,
@@ -41,7 +42,9 @@ export async function PUT(
   );
   if (!existing) return NextResponse.json({ error: "Non trovato." }, { status: 404 });
 
-  let body: {
+  const parsed = await readJsonObject(request, 224 * 1024);
+  if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: parsed.status });
+  const body = parsed.value as {
     title?: string;
     slug?: string;
     category?: string;
@@ -49,12 +52,10 @@ export async function PUT(
     status?: string;
     is_pinned?: boolean;
   };
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Corpo richiesta non valido." }, { status: 400 });
-  }
   const { title, slug, category, content, status, is_pinned } = body;
+  if ((title !== undefined && (typeof title !== "string" || !title.trim() || title.length > 200)) || (slug !== undefined && !isSlug(slug)) || (category !== undefined && !(category === "iniziativa" || category === "scuola" || category === "avviso")) || (content !== undefined && (typeof content !== "string" || content.length > 200_000)) || (status !== undefined && !isContentStatus(status)) || (is_pinned !== undefined && typeof is_pinned !== "boolean")) {
+    return NextResponse.json({ error: "Campi notizia non validi." }, { status: 400 });
+  }
 
   const now = new Date().toISOString();
   const newStatus = status ?? existing.status;
@@ -67,7 +68,7 @@ export async function PUT(
 
   // D1 non accetta binding `undefined`: i campi omessi diventano NULL e
   // COALESCE mantiene i valori esistenti.
-  await qRun(
+  try { await qRun(
     `UPDATE news_articles SET title = COALESCE(?, title), slug = COALESCE(?, slug),
      category = COALESCE(?, category), content = COALESCE(?, content),
      status = COALESCE(?, status), is_pinned = COALESCE(?, is_pinned),
@@ -84,7 +85,9 @@ export async function PUT(
       now,
       id,
     ]
-  );
+  ); } catch {
+    return NextResponse.json({ error: "Notizia duplicata o non valida." }, { status: 409 });
+  }
   await logAdminAction({
     adminId: admin.id,
     action: "update",

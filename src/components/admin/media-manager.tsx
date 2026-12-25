@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { adminJson } from "@/components/admin/admin-fetch";
+import { adminErrorMessage, adminJson } from "@/components/admin/admin-fetch";
 import { DeleteButton } from "@/components/admin/delete-button";
 import { AdminPageHeader, EmptyState, ErrorBanner, LoadingState } from "@/components/admin/ui";
 import { ArrowUpRight, FileTextIcon } from "@/components/public/icons";
+import type { Media } from "@/types";
 
 type MediaKind = "verbale" | "file";
 
@@ -23,7 +24,7 @@ export function MediaManager({ kind }: { kind: MediaKind }) {
 
   async function load() {
     try {
-      const response = await adminJson(`/api/admin/media?kind=${kind}`);
+      const response = await adminJson<Media[]>(`/api/admin/media?kind=${kind}`);
       if (!response.ok) throw new Error("Archivio non disponibile. Applica la migrazione locale del database e riprova.");
       setItems(await response.json());
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Caricamento non riuscito."); }
@@ -35,10 +36,11 @@ export function MediaManager({ kind }: { kind: MediaKind }) {
     event.preventDefault(); setError(""); setNotice(""); setUploading(true);
     const form = event.currentTarget;
     const data = new FormData(form);
-    const token = document.cookie.match(/(?:^|; )cgv_csrf=([^;]+)/)?.[1];
+    const csrfCookie = process.env.NODE_ENV === "production" ? "__Host-cgv_csrf" : "cgv_csrf";
+    const token = document.cookie.match(new RegExp(`(?:^|; )${csrfCookie}=([^;]+)`))?.[1];
     try {
       const response = await fetch("/api/admin/media", { method: "POST", headers: token ? { "x-csrf-token": decodeURIComponent(token) } : undefined, body: data });
-      if (!response.ok) { const result = await response.json().catch(() => ({})); throw new Error(result.error || "Caricamento non riuscito."); }
+      if (!response.ok) { throw new Error(await adminErrorMessage(response, "Caricamento non riuscito.")); }
       setNotice("File caricato."); form.reset(); await load();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Caricamento non riuscito."); }
     finally { setUploading(false); }

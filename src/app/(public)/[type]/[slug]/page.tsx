@@ -8,6 +8,7 @@ import {
   mercatinoState,
   PAGE_META,
   interpolateSettings,
+  plainTextContent,
   resolveContentBody,
   resolveLinks,
   displayName,
@@ -15,6 +16,7 @@ import {
   roleLabel,
   type AsideLink,
 } from "@/lib/site-content";
+import { isSafePhotoUrl } from "@/lib/input-validation";
 import {
   ArrowLeft,
   ArrowRight,
@@ -99,7 +101,7 @@ function PeopleBlock({
               key={person.id}
               className="panel flex items-center gap-4 p-4 sm:p-5"
             >
-              {person.photo_url ? <img src={person.photo_url} alt="" className="h-14 w-14 shrink-0 border border-line object-cover" /> : <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center border border-line bg-night-2 text-fog"><UsersIcon className="h-5 w-5" /></span>}
+              {isSafePhotoUrl(person.photo_url) && person.photo_url ? <img src={person.photo_url} alt="" className="h-14 w-14 shrink-0 border border-line object-cover" /> : <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center border border-line bg-night-2 text-fog"><UsersIcon className="h-5 w-5" /></span>}
               <span className="min-w-0">
                 <span className="block font-mono text-[11px] leading-4 text-fog">
                   {roleLabel(person.role, roles)}
@@ -189,7 +191,7 @@ export default async function ContentPage({ params }: PageProps) {
   );
 
   const meta = PAGE_META[slug];
-  const body = interpolateSettings(resolveContentBody(slug, content.body, settings), settings);
+  const body = plainTextContent(interpolateSettings(resolveContentBody(slug, content.body, settings), settings));
   const title = interpolateSettings(content.title, settings, false);
   const asideLinks = getAsideLinks(slug, settings);
   const eyebrow = meta?.eyebrow ?? (type === "page" ? "Pagina" : "Sezione");
@@ -283,10 +285,7 @@ export default async function ContentPage({ params }: PageProps) {
             </div>
           )}
 
-          <div
-            className="rich-content max-w-[72ch]"
-            dangerouslySetInnerHTML={{ __html: body }}
-          />
+          <div className="rich-content max-w-[72ch] whitespace-pre-wrap">{body}</div>
 
           {slug === "verbali" && (
             <section className="mt-14">

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { adminJson } from "@/components/admin/admin-fetch";
+import { adminErrorMessage, adminJson } from "@/components/admin/admin-fetch";
 import {
   AdminPageHeader,
   EmptyState,
@@ -10,6 +10,7 @@ import {
   LoadingState,
 } from "@/components/admin/ui";
 import { SettingsIcon } from "@/components/public/icons";
+import type { Setting } from "@/types";
 
 const KNOWN_KEYS: { key: string; description: string; example: string }[] = [
   {
@@ -142,7 +143,7 @@ export default function SettingsPage() {
 
   async function loadSettings() {
     try {
-      const res = await adminJson("/api/admin/settings", { method: "GET" });
+      const res = await adminJson<Setting[]>("/api/admin/settings", { method: "GET" });
       if (res.ok) {
         const data = await res.json();
         setSettings(Array.isArray(data) ? data : []);
@@ -160,7 +161,7 @@ export default function SettingsPage() {
     try {
       const res = await adminJson("/api/admin/settings", { method: "PUT", body: { previousKey, ...edits[previousKey] } });
       if (res.ok) { setNotice(`Impostazione «${edits[previousKey].key}» salvata.`); await loadSettings(); }
-      else { const data = await res.json().catch(() => ({})); setError(data.error || "Salvataggio fallito."); }
+      else { setError(await adminErrorMessage(res, "Salvataggio fallito.")); }
     } catch { setError("Impossibile contattare il server. Riprova."); }
     setSaving(false);
   }
@@ -184,8 +185,7 @@ export default function SettingsPage() {
         setForm({ key: "", value: "" });
         await loadSettings();
       } else {
-        const data = await res.json().catch(() => ({}));
-        setError(data.error || "Salvataggio fallito.");
+        setError(await adminErrorMessage(res, "Salvataggio fallito."));
       }
     } catch {
       setError("Impossibile contattare il server. Riprova.");

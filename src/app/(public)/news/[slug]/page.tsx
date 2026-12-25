@@ -8,6 +8,7 @@ import {
   formatDate,
   interpolateSettings,
   readingMinutes,
+  plainTextContent,
   resolveLinks,
 } from "@/lib/site-content";
 import type { PublicSnapshot, NewsArticle } from "@/types";
@@ -57,7 +58,7 @@ export default async function NewsDetail({ params }: PageProps) {
   const links = resolveLinks(snapshot.settings ?? []);
   const settings = snapshot.settings ?? [];
   const title = interpolateSettings(article.title, settings, false);
-  const content = interpolateSettings(article.content, settings);
+  const content = plainTextContent(interpolateSettings(article.content, settings));
   const news = snapshot.news ?? [];
   const related = news
     .filter((n) => n.status === "published" && n.id !== article.id)
@@ -115,10 +116,7 @@ export default async function NewsDetail({ params }: PageProps) {
 
       <div className="shell grid items-start gap-10 py-12 sm:py-16 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-14">
         <article className="min-w-0">
-          <div
-            className="rich-content max-w-[72ch]"
-            dangerouslySetInnerHTML={{ __html: content }}
-          />
+          <div className="rich-content max-w-[72ch] whitespace-pre-wrap">{content}</div>
 
           <div className="mt-12 flex flex-wrap items-center gap-4 border-t border-line pt-8">
             <Link href="/news" className="btn btn-ghost">

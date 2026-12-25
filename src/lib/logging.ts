@@ -1,5 +1,3 @@
-"use server";
-
 import { q, qRun } from "./db";
 import type { AdminLog } from "@/types";
 
@@ -30,8 +28,9 @@ export async function logAdminAction(params: {
 
 /** Recupera gli ultimi log amministrativi. */
 export async function getAdminLogs(limit = 100): Promise<AdminLog[]> {
+  const boundedLimit = Number.isSafeInteger(limit) ? Math.min(200, Math.max(1, limit)) : 100;
   return await q<AdminLog>(
     `SELECT * FROM admin_logs ORDER BY created_at DESC LIMIT ?`,
-    [limit]
+    [boundedLimit]
   );
 }

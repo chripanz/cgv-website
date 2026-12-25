@@ -1,0 +1,24 @@
+# Local bindings used by `next dev` via OpenNext's getPlatformProxy.
+# Internal Durable Objects are intentionally omitted because getPlatformProxy
+# cannot run this Worker's code. Production continues to use wrangler.toml.
+name = "cgv"
+compatibility_date = "2026-12-21"
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
+
+[[d1_databases]]
+binding = "CGV_DB"
+database_name = "cgv-database"
+database_id = "63a1496b-3cfc-4860-8521-9000cacadf57"
+migrations_dir = "migrations"
+remote = false
+
+[[r2_buckets]]
+binding = "CGV_MEDIA"
+bucket_name = "cgv-media"
+remote = false
+
+[[kv_namespaces]]
+binding = "CGV_CACHE"
+id = "fd33eeb4319c4a228791e75a962dd1c6"
+preview_id = "fd33eeb4319c4a228791e75a962dd1c6"
+remote = false

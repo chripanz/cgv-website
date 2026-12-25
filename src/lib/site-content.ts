@@ -41,6 +41,32 @@ export function getSetting(
   return value && value.trim() !== "" ? value.trim() : fallback;
 }
 
+/** Accept only absolute web URLs for settings used as links. */
+export function safeWebUrl(value: string | null | undefined, fallback = ""): string {
+  const candidate = value?.trim();
+  if (!candidate || candidate.length > 2_048) return fallback;
+  try {
+    const url = new URL(candidate);
+    if ((url.protocol !== "https:" && url.protocol !== "http:") || url.username || url.password) return fallback;
+    return url.href;
+  } catch {
+    return fallback;
+  }
+}
+
+function escapeHtmlAttribute(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => {
+    const entities: Record<string, string> = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    };
+    return entities[character];
+  });
+}
+
 /** Sostituisce {chiave} con il valore configurato, escapandolo per l'HTML. */
 export function interpolateSettings(
   input: string | null | undefined,
@@ -70,14 +96,14 @@ export function interpolateSettings(
 export function resolveLinks(settings: SettingRow[] | undefined) {
   return {
     scuola: DEFAULT_LINKS.scuola,
-    statuto: getSetting(settings, "cgv_statuto_url", DEFAULT_LINKS.statuto),
+    statuto: safeWebUrl(getSetting(settings, "cgv_statuto_url"), DEFAULT_LINKS.statuto),
     cdiDelibere: DEFAULT_LINKS.cdiDelibere,
     dsaBes: DEFAULT_LINKS.dsaBes,
-    registro: getSetting(settings, "scuola_registro_url", ""),
-    calendario: getSetting(settings, "scuola_calendario_url", ""),
-    orario: getSetting(settings, "scuola_orario_url", ""),
-    listini: getSetting(settings, "libri_link_listini", ""),
-    mercatinoCalendario: getSetting(settings, "mercatino_link_calendario", ""),
+    registro: safeWebUrl(getSetting(settings, "scuola_registro_url")),
+    calendario: safeWebUrl(getSetting(settings, "scuola_calendario_url")),
+    orario: safeWebUrl(getSetting(settings, "scuola_orario_url")),
+    listini: safeWebUrl(getSetting(settings, "libri_link_listini")),
+    mercatinoCalendario: safeWebUrl(getSetting(settings, "mercatino_link_calendario")),
     email: getSetting(settings, "cgv_email", "cgviganomerate@gmail.com"),
     address: getSetting(
       settings,
@@ -89,8 +115,8 @@ export function resolveLinks(settings: SettingRow[] | undefined) {
       "cgv_site_name",
       "CGV — Comitato Genitori I.T.S. Viganò Merate",
     ),
-    facebook: getSetting(settings, "social_facebook", ""),
-    instagram: getSetting(settings, "social_instagram", ""),
+    facebook: safeWebUrl(getSetting(settings, "social_facebook")),
+    instagram: safeWebUrl(getSetting(settings, "social_instagram")),
     mercatinoStato: getSetting(settings, "mercatino_stato", ""),
   };
 }
@@ -164,6 +190,16 @@ export function stripHtml(html?: string | null): string {
     .replace(/&hellip;/gi, "…")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** Convert editorial HTML to plain text. The result is only rendered as React text. */
+export function plainTextContent(html?: string | null): string {
+  if (!html) return "";
+  const withBreaks = html
+    .replace(/<\/(?:address|article|blockquote|dd|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|li|main|nav|ol|p|pre|section|table|tbody|td|tfoot|th|thead|tr|ul)\s*>/gi, "\n")
+    .replace(/<(?:br|hr)\b[^>]*\/?>/gi, "\n")
+    .replace(/<(?:address|article|blockquote|dd|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|li|main|nav|ol|p|pre|section|table|tbody|td|tfoot|th|thead|tr|ul)\b[^>]*>/gi, "\n");
+  return stripHtml(withBreaks).replace(/\n[\t ]*\n+/g, "\n\n").trim();
 }
 
 export function excerpt(html: string | null | undefined, max = 170): string {
@@ -434,7 +470,7 @@ export function getFallbackBody(
 </ul>
 <blockquote>Ogni euro raccolto attraverso le iniziative del Comitato viene interamente ceduto alla scuola, che lo utilizza per finanziare progetti rivolti agli studenti.</blockquote>
 <h2>Lo Statuto</h2>
-<p>Il funzionamento, gli organi e le finalità del Comitato sono regolati dallo <strong>Statuto ufficiale</strong>, approvato dall'Assemblea dei Genitori. Puoi consultarlo direttamente: <a href="${links.statuto}" target="_blank" rel="noopener noreferrer">scarica lo Statuto del CGV (PDF)</a>.</p>
+<p>Il funzionamento, gli organi e le finalità del Comitato sono regolati dallo <strong>Statuto ufficiale</strong>, approvato dall'Assemblea dei Genitori. Puoi consultarlo direttamente: <a href="${escapeHtmlAttribute(links.statuto)}" target="_blank" rel="noopener noreferrer">scarica lo Statuto del CGV (PDF)</a>.</p>
 <p>Per garantire continuità organizzativa, l'Assemblea dei Genitori elegge un gruppo di coordinamento: scopri i referenti in carica nella sezione dedicata qui sotto.</p>
 `.trim();
 
@@ -466,7 +502,7 @@ export function getFallbackBody(
 <p>Il <strong>Consiglio di Istituto (CDI)</strong> è l'organo di governo della scuola in cui sono rappresentate tutte le componenti: Dirigente Scolastico, docenti, personale ATA, studenti e genitori.</p>
 <p>Il CDI delibera su aspetti fondamentali della vita scolastica: <strong>bilancio, regolamento d'istituto, organizzazione dei viaggi d'istruzione e adattamento del calendario scolastico</strong>.</p>
 <h2>Le delibere del CDI</h2>
-<p>Le delibere e i documenti ufficiali sono pubblicati dal sito dell'Istituto. Puoi consultarli dal link dedicato: <a href="${links.cdiDelibere}" target="_blank" rel="noopener noreferrer">delibere del Consiglio di Istituto</a>.</p>
+<p>Le delibere e i documenti ufficiali sono pubblicati dal sito dell'Istituto. Puoi consultarli dal link dedicato: <a href="${escapeHtmlAttribute(links.cdiDelibere)}" target="_blank" rel="noopener noreferrer">delibere del Consiglio di Istituto</a>.</p>
 `.trim();
 
     case "registro-elettronico":
@@ -504,7 +540,7 @@ export function getFallbackBody(
       return `
 <p>Prima di acquistare qualsiasi volume, <strong>verifica sempre i codici ISBN</strong> sugli elenchi ufficiali divisi per classe e indirizzo pubblicati dalla scuola.</p>
 <h2>Listini ufficiali</h2>
-<p>Consulta gli elenchi aggiornati dal sito dell'Istituto: <a href="${links.listini || DEFAULT_LINKS.scuola}" target="_blank" rel="noopener noreferrer">libri di testo adottati</a>.</p>
+<p>Consulta gli elenchi aggiornati dal sito dell'Istituto: <a href="${escapeHtmlAttribute(links.listini || DEFAULT_LINKS.scuola)}" target="_blank" rel="noopener noreferrer">libri di testo adottati</a>.</p>
 <p>Per risparmiare e sostenere la scuola, partecipa anche al <a href="/page/mercatino">Mercatino Libri Usati</a> del CGV.</p>
 `.trim();
 
@@ -534,7 +570,7 @@ export function getFallbackBody(
       return `
 <p>Affrontare le scuole superiori con un <strong>Disturbo Specifico dell'Apprendimento (DSA)</strong> o un <strong>Bisogno Educativo Speciale (BES)</strong> richiede una buona alleanza tra famiglia, ragazzi e docenti.</p>
 <h2>Riferimenti interni alla scuola</h2>
-<p>Per la consegna della diagnosi, la stesura e il monitoraggio del <strong>Piano Didattico Personalizzato (PDP)</strong>, le famiglie possono contattare il Docente Referente DSA/BES dell'Istituto tramite la segreteria didattica o consultare la <a href="${links.dsaBes}" target="_blank" rel="noopener noreferrer">sezione dedicata del sito scolastico</a>.</p>
+<p>Per la consegna della diagnosi, la stesura e il monitoraggio del <strong>Piano Didattico Personalizzato (PDP)</strong>, le famiglie possono contattare il Docente Referente DSA/BES dell'Istituto tramite la segreteria didattica o consultare la <a href="${escapeHtmlAttribute(links.dsaBes)}" target="_blank" rel="noopener noreferrer">sezione dedicata del sito scolastico</a>.</p>
 <h2>Sportello di ascolto</h2>
 <p>L'Istituto mette a disposizione uno <strong>sportello psicologico/pedagogico gratuito</strong>, su appuntamento, per studenti e genitori.</p>
 `.trim();

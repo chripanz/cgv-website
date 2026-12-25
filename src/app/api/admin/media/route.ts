@@ -6,6 +6,46 @@ import { rebuildPublicCache } from "@/lib/cache-rebuild";
 import { r2Put, r2Delete } from "@/lib/r2";
 
 const MAX_UPLOAD = 25 * 1024 * 1024;
+const MAX_MULTIPART_OVERHEAD = 128 * 1024;
+const MAX_REQUEST_BODY = MAX_UPLOAD + MAX_MULTIPART_OVERHEAD;
+
+async function readBoundedRequestBody(request: Request): Promise<Uint8Array<ArrayBuffer> | null> {
+  if (!request.body) return null;
+  const declaredLength = request.headers.get("content-length");
+  if (declaredLength !== null) {
+    const length = Number(declaredLength);
+    if (!Number.isSafeInteger(length) || length < 0 || length > MAX_REQUEST_BODY) {
+      throw new RangeError("Request body oltre il limite consentito.");
+    }
+  }
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_REQUEST_BODY) {
+        await reader.cancel();
+        throw new RangeError("Request body oltre il limite consentito.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const body = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return body;
+}
+
 function isPdf(bytes: Uint8Array): boolean {
   return bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d;
 }
@@ -40,10 +80,20 @@ export async function POST(request: Request) {
   let file: File | null;
   let formData: FormData;
   try {
-    formData = await request.formData();
+    const body = await readBoundedRequestBody(request);
+    if (!body) return NextResponse.json({ error: "Corpo della richiesta mancante." }, { status: 400 });
+    const boundedRequest = new Request(request.url, {
+      method: request.method,
+      headers: request.headers,
+      body,
+    });
+    formData = await boundedRequest.formData();
     const candidate = formData.get("file");
     file = typeof File !== "undefined" && candidate instanceof File ? candidate : null;
-  } catch {
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return NextResponse.json({ error: "La richiesta supera il limite consentito di 25 MB." }, { status: 413 });
+    }
     return NextResponse.json({ error: "Richiesta di upload non valida." }, { status: 400 });
   }
   if (!file || file.size === 0) return NextResponse.json({ error: "File richiesto." }, { status: 400 });

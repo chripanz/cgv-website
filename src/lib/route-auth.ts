@@ -1,7 +1,5 @@
-"use server";
-
 import { cookies } from "next/headers";
-import { getAdminFromRequest, CSRF_COOKIE, validateCsrfToken } from "./auth";
+import { getAdminFromRequest, CSRF_COOKIE, validateCsrfToken, getTrustedClientIp } from "./auth";
 
 /**
  * Verifica autonomamente autenticazione (e CSRF per operazioni mutanti) in ogni
@@ -34,7 +32,7 @@ export async function assertAdmin(request: Request, requireCsrf = false): Promis
       throw err;
     }
   }
-  const ip = request.headers.get("x-forwarded-for") ?? request.headers.get("x-real-ip") ?? "unknown";
+  const ip = getTrustedClientIp(request);
   return { admin: result.admin, ip };
 }
 

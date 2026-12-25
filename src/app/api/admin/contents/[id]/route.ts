@@ -4,6 +4,7 @@ import { q, qFirst, qRun } from "@/lib/db";
 import { logAdminAction } from "@/lib/logging";
 import { rebuildPublicCache } from "@/lib/cache-rebuild";
 import { resolveContentBody } from "@/lib/site-content";
+import { isContentStatus, isSlug, readJsonObject } from "@/lib/input-validation";
 
 export async function GET(
   request: Request,
@@ -41,19 +42,19 @@ export async function PUT(
   ]);
   if (!existing) return NextResponse.json({ error: "Non trovato." }, { status: 404 });
 
-  let body: { type?: string; slug?: string; title?: string; body?: string; status?: string };
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Corpo richiesta non valido." }, { status: 400 });
-  }
+  const parsed = await readJsonObject(request, 224 * 1024);
+  if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: parsed.status });
+  const body = parsed.value as { type?: string; slug?: string; title?: string; body?: string | null; status?: string };
   const { type, slug, title, body: contentBody, status } = body;
+  if ((type !== undefined && !(type === "page" || type === "section" || type === "block")) || (slug !== undefined && !isSlug(slug)) || (title !== undefined && (typeof title !== "string" || !title.trim() || title.length > 200)) || (status !== undefined && !isContentStatus(status)) || (contentBody !== undefined && contentBody !== null && (typeof contentBody !== "string" || contentBody.length > 200_000))) {
+    return NextResponse.json({ error: "Campi contenuto non validi." }, { status: 400 });
+  }
 
   const now = new Date().toISOString();
   const version = (existing.version ?? 0) + 1;
   // D1 non accetta binding `undefined`: normalizziamo i campi omessi a NULL,
   // così COALESCE mantiene i valori esistenti.
-  await qRun(
+  try { await qRun(
     `UPDATE contents SET type = COALESCE(?, type), slug = COALESCE(?, slug),
      title = COALESCE(?, title), body = COALESCE(?, body),
      status = COALESCE(?, status), version = ?, updated_at = ?
@@ -68,7 +69,9 @@ export async function PUT(
       now,
       id,
     ]
-  );
+  ); } catch {
+    return NextResponse.json({ error: "Contenuto duplicato o non valido." }, { status: 409 });
+  }
   await logAdminAction({
     adminId: admin.id,
     action: "update",

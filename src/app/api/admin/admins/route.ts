@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { assertSuperAdmin } from "@/lib/route-auth";
 import { q, qFirst, qRun } from "@/lib/db";
 import { logAdminAction } from "@/lib/logging";
-import { hashPassword } from "@/lib/auth";
+import { hashPassword, isLegacyPublicAdminCredential } from "@/lib/auth";
+import { readJsonObject } from "@/lib/input-validation";
 
 export async function GET(request: Request) {
   let admin: any;
@@ -30,17 +31,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: e.message }, { status: e.status ?? 401 });
   }
 
-  let body: { username?: string; password?: string };
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Corpo richiesta non valido." }, { status: 400 });
-  }
+  const parsed = await readJsonObject(request, 8 * 1024);
+  if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: parsed.status });
+  const body = parsed.value as { username?: string; password?: string };
   const { username, password } = body;
-  if (!username || !password) {
-    return NextResponse.json({ error: "Username e password richiesti." }, { status: 400 });
+  if (typeof username !== "string" || !/^[A-Za-z0-9._-]{3,64}$/.test(username) || typeof password !== "string" || password.length < 12 || password.length > 200 || isLegacyPublicAdminCredential(password, "")) {
+    return NextResponse.json({ error: "Username o password non validi." }, { status: 400 });
   }
-  if (password.length < 10 || password.length > 200) return NextResponse.json({ error: "La password iniziale deve contenere almeno 10 caratteri." }, { status: 400 });
   const role = "admin";
 
   const existing = await qFirst<any>(`SELECT id FROM admins WHERE username = ?`, [

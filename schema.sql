@@ -155,6 +155,7 @@ CREATE TABLE IF NOT EXISTS login_attempts (
   locked_until TEXT,
   updated_at   TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS idx_login_attempts_updated ON login_attempts(updated_at);
 
 -- --------------------------------------------------------
 -- VERSIONE CACHE PUBBLICA (atomica)

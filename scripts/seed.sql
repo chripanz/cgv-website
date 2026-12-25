@@ -8,19 +8,10 @@
 -- 2026-12-22T00:00:00.000Z
 
 -- --------------------------------------------------------
--- 1. AMMINISTRATORE PREDEFINITO
--- username: admin | password: cgv_admin_2026 (cambiare al primo accesso)
+-- 1. AMMINISTRATORE
+-- Non inserire credenziali in SQL. Creare il primo admin con scripts/seed.ts
+-- impostando SEED_ADMIN_PASSWORD in un ambiente sicuro.
 -- --------------------------------------------------------
-INSERT OR IGNORE INTO admins (id, username, password_hash, role, is_active, created_at, updated_at)
-VALUES (
-  '4b9d87ad-d19e-41c7-9a63-0123355a9ec6',
-  'admin',
-  '$2b$10$itn7k4fb15c1JudaMyKjPuyfC79ppjS3cU.yqdMzKfhPb3IRJ/MR2',
-  'admin',
-  1,
-  '2026-12-22T00:00:00.000Z',
-  '2026-12-22T00:00:00.000Z'
-);
 
 -- --------------------------------------------------------
 -- 2. IMPOSTAZIONI CHIAVE/VALORE (modificabili da admin)

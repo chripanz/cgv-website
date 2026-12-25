@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { adminJson } from "@/components/admin/admin-fetch";
+import { adminErrorMessage, adminJson } from "@/components/admin/admin-fetch";
 import { AdminPageHeader, ErrorBanner } from "@/components/admin/ui";
 
 export default function PasswordPage() {
@@ -20,7 +20,7 @@ export default function PasswordPage() {
     setSaving(true);
     try {
       const response = await adminJson("/api/admin/account/password", { method: "PUT", body: { currentPassword, newPassword } });
-      if (!response.ok) { const result = await response.json().catch(() => ({})); throw new Error(result.error || "Modifica non riuscita."); }
+      if (!response.ok) { throw new Error(await adminErrorMessage(response, "Modifica non riuscita.")); }
       setCurrentPassword(""); setNewPassword(""); setConfirmPassword(""); setNotice("Password aggiornata. Le altre sessioni sono state chiuse.");
       router.replace("/admin/dashboard"); router.refresh();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Modifica non riuscita."); }

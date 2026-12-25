@@ -1,108 +1,153 @@
-/**
- * cache.ts — Cache pubblica su Cloudflare KV con snapshot versionati.
- *
- * Architettura:
- * - Ad ogni pubblicazione da admin si scrive uno snapshot JSON su KV sotto
- *   `snapshot:<versione>` e si sposta atomicamente il riferimento in
- *   `cache:current_version` alla nuova versione.
- * - Le pagine pubbliche leggono `cache:current_version` e poi lo snapshot
- *   corrispondente. Mai interrogano D1 in runtime.
- * - Retry automatico su errori KV transitori.
- * - In `next dev` (senza wrangler) le binding non sono montate: tutte le
- *   funzioni di lettura restituiscono null/0 invece di lanciare, così le
- *   pagine pubbliche possono fare il fallback a valori di default.
- */
-
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+
+const PUBLISHER_NAME = "public-site-cache";
+const ACTIVE_SNAPSHOT_KEY = "cache:active_snapshot";
+const ACTIVE_VERSION_KEY = "cache:active_version";
+const LEGACY_CURRENT_VERSION_KEY = "cache:current_version";
+let localReservedVersion = 0;
+let localPublishTail: Promise<void> = Promise.resolve();
 
 async function getCache() {
   const { env } = await getCloudflareContext({ async: true });
   return (env as any).CGV_CACHE;
 }
 
-const SNAPSHOT_PREFIX = "snapshot:";
-const CURRENT_VERSION_KEY = "cache:current_version";
-
-/**
- * Restituisce il binding KV CGV_CACHE, o null se non disponibile
- * (es. in `next dev` senza wrangler). Non lancia mai eccezioni.
- */
-export async function requireCache() {
-  try {
-    const cache = await getCache();
-    if (!cache) {
-      return null;
-    }
-    return cache;
-  } catch {
-    return null;
-  }
-}
-
-/** Versione corrente attiva della cache pubblica. Restituisce 0 se KV non disponibile. */
-export async function getCurrentVersion(): Promise<number> {
-  const cache = await requireCache();
-  if (!cache) return 0;
-  const raw = await cache.get(CURRENT_VERSION_KEY, { type: "text" });
-  return raw ? parseInt(raw, 10) : 0;
-}
-
-/** Imposta (pubblica atomicamente) la versione corrente della cache. */
-export async function setCurrentVersion(version: number): Promise<void> {
-  const cache = await requireCache();
-  if (!cache) return;
-  await cache.put(CURRENT_VERSION_KEY, String(version));
-}
-
-/** Scrive uno snapshot versioneato su KV. */
-export async function writeSnapshot(version: number, data: any): Promise<void> {
-  const cache = await requireCache();
-  if (!cache) return;
-  await cache.put(`${SNAPSHOT_PREFIX}${version}`, JSON.stringify(data));
-}
-
-/** Legge uno snapshot versioneato. Restituisce null se assente o KV non disponibile. */
-export async function readSnapshot<T = any>(version: number): Promise<T | null> {
-  const cache = await requireCache();
+async function getLegacySnapshot<T>(cache: any): Promise<{ version: number; snapshot: T } | null> {
   if (!cache) return null;
-  const raw = await cache.get(`${SNAPSHOT_PREFIX}${version}`, { type: "text" });
+  const rawVersion = await cache.get(LEGACY_CURRENT_VERSION_KEY, { type: "text" });
+  const version = Number(rawVersion);
+  if (!Number.isSafeInteger(version) || version < 1) return null;
+  const raw = await cache.get(`snapshot:${version}`, { type: "text" });
   if (!raw) return null;
   try {
-    return JSON.parse(raw);
+    return { version, snapshot: JSON.parse(raw) as T };
   } catch {
     return null;
   }
 }
 
-/** Elimina uno snapshot versioneato (pulizia versioni obsolete). */
-export async function deleteSnapshot(version: number): Promise<void> {
-  const cache = await requireCache();
-  if (!cache) return;
-  await cache.delete(`${SNAPSHOT_PREFIX}${version}`);
+async function getPublisherOrNull() {
+  const { env } = await getCloudflareContext({ async: true });
+  const namespace = (env as any).CGV_CACHE_PUBLISHER;
+  if (!namespace) return null;
+  return namespace.get(namespace.idFromName(PUBLISHER_NAME));
 }
 
-/** Pubblica in modo atomico: scrive lo snapshot e sposta il riferimento versione. */
-export async function publishSnapshot(version: number, data: any): Promise<void> {
-  await writeSnapshot(version, data);
-  await setCurrentVersion(version);
+async function callPublisher(path: string, init?: RequestInit): Promise<Response> {
+  const publisher = await getPublisherOrNull();
+  if (!publisher) throw new Error("Durable Object CGV_CACHE_PUBLISHER non disponibile.");
+  return publisher.fetch(new Request(`https://cache-publisher.internal${path}`, init));
 }
 
-/** Legge lo snapshot attualmente attivo per le pagine pubbliche. Restituisce null se KV non disponibile. */
-export async function readActiveSnapshot<T = any>(): Promise<T | null> {
-  const version = await getCurrentVersion();
-  return readSnapshot<T>(version);
+function allowLocalKvPublisher(): boolean {
+  return process.env.NODE_ENV === "development";
 }
 
-/** Retry automatico su errori KV transitori. */
-export async function kvWithRetry<T>(fn: () => Promise<T>, retries = 3): Promise<T> {
-  let lastErr: unknown;
-  for (let i = 0; i < retries; i++) {
+async function reserveLocalSnapshotVersion(): Promise<number> {
+  const cache = await getCache();
+  if (!cache) throw new Error("KV CGV_CACHE non disponibile.");
+  const current = Number(await cache.get(ACTIVE_VERSION_KEY, { type: "text" }));
+  const activeVersion = Number.isSafeInteger(current) && current > 0 ? current : 0;
+  localReservedVersion = Math.max(localReservedVersion, activeVersion) + 1;
+  return localReservedVersion;
+}
+
+async function publishLocalSnapshot(version: number, body: string): Promise<boolean> {
+  const previous = localPublishTail;
+  let release!: () => void;
+  localPublishTail = new Promise<void>((resolve) => { release = resolve; });
+  await previous;
+  try {
+    const cache = await getCache();
+    if (!cache) throw new Error("KV CGV_CACHE non disponibile.");
+    const current = Number(await cache.get(ACTIVE_VERSION_KEY, { type: "text" }));
+    const activeVersion = Number.isSafeInteger(current) && current > 0 ? current : 0;
+    if (version <= activeVersion) return false;
+    await cache.put(ACTIVE_SNAPSHOT_KEY, body);
+    await cache.put(ACTIVE_VERSION_KEY, String(version));
+    return true;
+  } finally {
+    release();
+  }
+}
+
+async function migrateLegacySnapshot(version: number, data: unknown): Promise<boolean> {
+  const body = JSON.stringify(data);
+  if (typeof body !== "string") return false;
+  if (new TextEncoder().encode(body).byteLength > 24 * 1024 * 1024) return false;
+  if (allowLocalKvPublisher() && !(await getPublisherOrNull())) {
+    const cache = await getCache();
+    if (!cache) return false;
+    await cache.put(ACTIVE_SNAPSHOT_KEY, body);
+    await cache.put(ACTIVE_VERSION_KEY, String(version));
+    return true;
+  }
+  const response = await callPublisher(`/migrate?legacyVersion=${version}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body,
+  });
+  return response.ok;
+}
+
+/** Allocates a monotonically increasing publication generation. */
+export async function reserveSnapshotVersion(): Promise<number> {
+  if (allowLocalKvPublisher() && !(await getPublisherOrNull())) {
+    return reserveLocalSnapshotVersion();
+  }
+  const response = await callPublisher("/reserve", { method: "POST" });
+  if (!response.ok) throw new Error("Impossibile riservare una versione della cache.");
+  const payload = (await response.json()) as { version?: number };
+  if (!Number.isSafeInteger(payload.version) || (payload.version ?? 0) < 1) {
+    throw new Error("Il servizio cache ha restituito una versione non valida.");
+  }
+  return payload.version!;
+}
+
+/** Publishes a complete snapshot through the serialized Durable Object. */
+export async function publishSnapshot(version: number, data: unknown): Promise<boolean> {
+  const body = JSON.stringify(data);
+  if (typeof body !== "string") throw new Error("Lo snapshot pubblico non è serializzabile.");
+  if (new TextEncoder().encode(body).byteLength > 24 * 1024 * 1024) {
+    throw new Error("Lo snapshot pubblico supera il limite di 24 MiB.");
+  }
+  if (allowLocalKvPublisher() && !(await getPublisherOrNull())) {
+    return publishLocalSnapshot(version, body);
+  }
+  const response = await callPublisher(`/publish/${version}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body,
+  });
+  if (response.status === 409) return false;
+  if (!response.ok) {
+    const body = await response.text().catch(() => "");
+    throw new Error(body || "Pubblicazione della cache non riuscita.");
+  }
+  return true;
+}
+
+/** Reads one complete snapshot value; KV can briefly return its previous version across locations. */
+export async function readActiveSnapshot<T = unknown>(): Promise<T | null> {
+  const cache = await getCache();
+  if (!cache) throw new Error("KV CGV_CACHE non disponibile.");
+  const active = await cache.get(ACTIVE_SNAPSHOT_KEY, { type: "text" });
+  if (active) {
     try {
-      return await fn();
-    } catch (err) {
-      lastErr = err;
-      await new Promise((r) => setTimeout(r, 200 * (i + 1)));
+      return JSON.parse(active) as T;
+    } catch {
+      throw new Error("La cache pubblica contiene JSON non valido.");
     }
   }
-  throw lastErr;
+
+  // One-time compatibility migration for the existing production KV cache.
+  const legacy = await getLegacySnapshot<T>(cache);
+  if (legacy === null) return null;
+  try {
+    await migrateLegacySnapshot(legacy.version, legacy.snapshot);
+  } catch {
+    // Keep serving the already published KV snapshot if the one-time copy
+    // cannot complete; a later request will retry it.
+  }
+  return legacy.snapshot;
 }
