@@ -1,7 +1,5 @@
-"use server";
-
 import { q } from "./db";
-import { publishSnapshot, getCurrentVersion } from "./cache";
+import { publishSnapshot, reserveSnapshotVersion } from "./cache";
 import { logAdminAction } from "./logging";
 import type { Content, NewsArticle, Person, Setting, Media, PersonRole } from "@/types";
 
@@ -14,7 +12,11 @@ export async function rebuildPublicCache(params: {
   adminId: string;
   ip: string;
 }): Promise<{ version: number; ok: boolean; error?: string; counts?: Record<string, number> }> {
+  let version = 0;
   try {
+    // Reserve before reading D1. A slower earlier rebuild cannot replace a
+    // newer snapshot because CachePublisher only accepts increasing versions.
+    version = await reserveSnapshotVersion();
     const contents = await q<Content>(`SELECT * FROM contents WHERE status = 'published' ORDER BY updated_at DESC`);
     const news = await q<NewsArticle>(`SELECT * FROM news_articles WHERE status = 'published' ORDER BY updated_at DESC`);
     const people = await q<Person>(`SELECT * FROM people WHERE is_active = 1 ORDER BY order_index ASC, name ASC`);
@@ -33,31 +35,40 @@ export async function rebuildPublicCache(params: {
       people,
       people_roles,
       settings: [...settings, ...fileSettings],
-      media,
+      media: media.map(({ id, title, description, kind, variable_name, filename, r2_key, mime_type, size, uploaded_at }) => ({
+        id,
+        title,
+        description,
+        kind,
+        variable_name,
+        filename,
+        r2_key,
+        mime_type,
+        size,
+        uploaded_at,
+      })),
       rebuilt_at: new Date().toISOString(),
     };
 
-    const currentVersion = await getCurrentVersion();
-    const newVersion = currentVersion + 1;
-
-    await publishSnapshot(newVersion, snapshot);
+    const published = await publishSnapshot(version, snapshot);
 
     await logAdminAction({
       adminId: params.adminId,
       action: "publish",
       targetType: "cache",
-      targetId: String(newVersion),
+      targetId: String(version),
       details: {
         contents: contents.length,
         news: news.length,
         people: people.length,
         media: media.length,
+        superseded: !published,
       },
       ip: params.ip,
     });
 
     return {
-      version: newVersion,
+      version,
       ok: true,
       counts: { contents: contents.length, news: news.length, people: people.length, media: media.length },
     };
@@ -69,6 +80,6 @@ export async function rebuildPublicCache(params: {
       details: { success: false, error: err?.message ?? String(err) },
       ip: params.ip,
     });
-    return { version: 0, ok: false, error: err?.message ?? String(err) };
+    return { version, ok: false, error: err?.message ?? String(err) };
   }
 }

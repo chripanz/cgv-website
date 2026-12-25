@@ -3,8 +3,9 @@ import type { Admin, Session } from "@/types";
 import bcrypt from "bcryptjs";
 
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000; // 8 ore
-const SESSION_COOKIE = "cgv_session";
-const CSRF_COOKIE = "cgv_csrf";
+const SECURE_COOKIE_PREFIX = process.env.NODE_ENV === "production";
+const SESSION_COOKIE = SECURE_COOKIE_PREFIX ? "__Host-cgv_session" : "cgv_session";
+const CSRF_COOKIE = SECURE_COOKIE_PREFIX ? "__Host-cgv_csrf" : "cgv_csrf";
 const LOGIN_MAX_ATTEMPTS = 5;
 const LOGIN_LOCK_WINDOW_MS = 15 * 60 * 1000; // 15 min
 
@@ -26,6 +27,37 @@ export function makeCsrfToken() {
   return bytesToHex(crypto.getRandomValues(new Uint8Array(32)));
 }
 
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return bytesToHex(new Uint8Array(digest));
+}
+
+function safeEqualHex(a: string, b: string): boolean {
+  if (!/^[a-f0-9]{64}$/i.test(a) || !/^[a-f0-9]{64}$/i.test(b)) return false;
+  let diff = 0;
+  for (let i = 0; i < 64; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+/** Use only Cloudflare's edge-populated client address; never trust X-Forwarded-For. */
+export function getTrustedClientIp(request: Request): string {
+  const ip = request.headers.get("cf-connecting-ip")?.trim();
+  if (!ip || ip.length > 45 || /[\s,;]/.test(ip)) return "unknown";
+  return ip;
+}
+
+export async function makeAccountRateLimitKey(username: string): Promise<string> {
+  return `account:${await sha256Hex(username.toLowerCase())}`;
+}
+
+/** The historical seed password is publicly known and must never authenticate. */
+const LEGACY_PUBLIC_ADMIN_PASSWORD = "cgv_admin_2026";
+const LEGACY_PUBLIC_ADMIN_HASH = "$2b$10$itn7k4fb15c1JudaMyKjPuyfC79ppjS3cU.yqdMzKfhPb3IRJ/MR2";
+export const LEGACY_DUMMY_HASH = LEGACY_PUBLIC_ADMIN_HASH;
+export function isLegacyPublicAdminCredential(password: string, passwordHash: string): boolean {
+  return password === LEGACY_PUBLIC_ADMIN_PASSWORD || passwordHash === LEGACY_PUBLIC_ADMIN_HASH;
+}
+
 /** Costruisce il valore del cookie di sessione: sessionId.token */
 export function buildSessionCookieValue(sessionId: string, token: string) {
   return `${sessionId}.${token}`;
@@ -41,9 +73,10 @@ export function parseSessionCookieValue(value: string | null): { sessionId: stri
 
 /** Crea una sessione per un amministratore. Restituisce { sessionId, token }. */
 export async function createSession(adminId: string, ip?: string, userAgent?: string): Promise<{ sessionId: string; token: string }> {
+  await cleanupSessions();
   const sessionId = makeSessionId();
   const token = makeToken();
-  const tokenHash = await bcrypt.hash(token, 10);
+  const tokenHash = await sha256Hex(token);
   const now = new Date();
   const expiresAt = new Date(now.getTime() + SESSION_TTL_MS);
   await qRun(
@@ -62,7 +95,7 @@ export async function validateSession(sessionId: string, token: string): Promise
   if (new Date(session.expires_at) <= now) return null;
   const admin = await qFirst<Admin>(`SELECT * FROM admins WHERE id = ? AND is_active = 1`, [session.admin_id]);
   if (!admin) return null;
-  const ok = await bcrypt.compare(token, session.token_hash);
+  const ok = safeEqualHex(await sha256Hex(token), session.token_hash);
   if (!ok) return null;
   return { admin, session };
 }
@@ -104,27 +137,20 @@ export async function checkLoginRateLimit(ip: string): Promise<{ allowed: boolea
 /** Registra un tentativo di login fallito. */
 export async function recordFailedLogin(ip: string): Promise<void> {
   const now = new Date();
-  const existing = await qFirst<{ attempts: number }>(`SELECT attempts FROM login_attempts WHERE ip = ?`, [ip]);
-  const attempts = (existing?.attempts ?? 0) + 1;
-  let lockedUntil: string | null = null;
-  if (attempts >= LOGIN_MAX_ATTEMPTS) {
-    lockedUntil = new Date(now.getTime() + LOGIN_LOCK_WINDOW_MS).toISOString();
-  }
-  if (existing) {
-    await qRun(`UPDATE login_attempts SET attempts = ?, locked_until = ?, updated_at = ? WHERE ip = ?`, [
-      attempts,
-      lockedUntil,
-      now.toISOString(),
-      ip,
-    ]);
-  } else {
-    await qRun(`INSERT INTO login_attempts (ip, attempts, locked_until, updated_at) VALUES (?, ?, ?, ?)`, [
-      ip,
-      attempts,
-      lockedUntil,
-      now.toISOString(),
-    ]);
-  }
+  const nowIso = now.toISOString();
+  const staleBefore = new Date(now.getTime() - LOGIN_LOCK_WINDOW_MS).toISOString();
+  const lockUntil = new Date(now.getTime() + LOGIN_LOCK_WINDOW_MS).toISOString();
+  await qRun(
+    `INSERT INTO login_attempts (ip, attempts, locked_until, updated_at) VALUES (?, 1, NULL, ?)
+     ON CONFLICT(ip) DO UPDATE SET
+       attempts = CASE WHEN login_attempts.updated_at < ? THEN 1 ELSE login_attempts.attempts + 1 END,
+       locked_until = CASE
+         WHEN (CASE WHEN login_attempts.updated_at < ? THEN 1 ELSE login_attempts.attempts + 1 END) >= ? THEN ?
+         ELSE NULL END,
+       updated_at = excluded.updated_at`,
+    [ip, nowIso, staleBefore, staleBefore, LOGIN_MAX_ATTEMPTS, lockUntil]
+  );
+  await qRun(`DELETE FROM login_attempts WHERE updated_at < ?`, [staleBefore]);
 }
 
 /** Resetta il rate limiting dopo un login riuscito. */

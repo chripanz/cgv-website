@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { assertSuperAdmin } from "@/lib/route-auth";
 import { qFirst, qRun } from "@/lib/db";
 import { logAdminAction } from "@/lib/logging";
+import { readJsonObject } from "@/lib/input-validation";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -9,7 +10,9 @@ export async function PATCH(request: Request, { params }: Context) {
   const { id } = await params;
   let admin: any; let ip: string;
   try { ({ admin, ip } = await assertSuperAdmin(request)); } catch (error: any) { return NextResponse.json({ error: error.message }, { status: error.status ?? 401 }); }
-  let body: any; try { body = await request.json(); } catch { return NextResponse.json({ error: "Richiesta non valida." }, { status: 400 }); }
+  const parsed = await readJsonObject(request, 8 * 1024);
+  if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: parsed.status });
+  const body: any = parsed.value;
   const target = await qFirst<any>(`SELECT id, is_superadmin FROM admins WHERE id = ?`, [id]);
   if (!target) return NextResponse.json({ error: "Account non trovato." }, { status: 404 });
   if (id === admin.id || Number(target.is_superadmin) === 1) return NextResponse.json({ error: "Non puoi disattivare il tuo account o quello del superamministratore." }, { status: 409 });

@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Apri `http://localhost:3000`. `next.config.ts` abilita i binding remoti di OpenNext e `wrangler.toml` imposta `remote = true` per D1, R2 e KV. La preproduzione usa quindi le risorse Cloudflare anche se il frontend viene servito da `localhost`.
+Apri `http://localhost:3000`. Lo sviluppo usa binding locali; per collegare volontariamente `next dev` ai binding remoti imposta `CGV_USE_REMOTE_BINDINGS=1`.
 
 Per aggiornare lo schema della preproduzione controlla e applica le migrazioni **remote**:
 
@@ -84,7 +84,7 @@ Il sito pubblico legge lo snapshot versionato da KV. Le modifiche pubblicate ric
 
 - Schema D1 e migrazioni: `schema.sql` e `migrations/`.
 - Log amministrativi: `/admin/logs`.
-- Backup: il Worker usa il cron configurato in `wrangler.toml`; i backup D1/R2 vengono archiviati nel bucket R2.
+- Backup automatici: non attivi. Il cron è stato rimosso perché il Worker non aveva un handler `scheduled`; non fare affidamento su backup automatici finché il flusso non sarà implementato e verificato.
 - Guida pratica per gli amministratori: `/admin/docs` dopo l’accesso.
 
 Per errori D1 nel flusso di preproduzione controlla lo storico remoto con `npx wrangler d1 migrations list cgv-database --remote`. Per errori di upload controlla il binding R2 e le dimensioni/formati consentiti.

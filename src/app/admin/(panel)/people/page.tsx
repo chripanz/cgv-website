@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { adminJson } from "@/components/admin/admin-fetch";
+import { adminErrorMessage, adminJson } from "@/components/admin/admin-fetch";
 import { AdminPageHeader, ErrorBanner, LoadingState } from "@/components/admin/ui";
 import { UsersIcon } from "@/components/public/icons";
 
@@ -24,14 +24,14 @@ export default function PeoplePage() {
 
   async function load() {
     try {
-      const response = await adminJson("/api/admin/people");
+      const response = await adminJson<{ people: Person[]; roles: Role[] }>("/api/admin/people");
       if (response.ok) {
         const data = await response.json();
         setPeople(data.people ?? []);
         setRoles(data.roles ?? []);
         if (data.roles?.length && !data.roles.some((role: Role) => role.role_key === form.role)) setForm((current) => ({ ...current, role: data.roles[0].role_key }));
       } else throw new Error("Lista persone non disponibile. Potrebbe mancare la migrazione locale del database.");
-      const mediaResponse = await adminJson("/api/admin/media?kind=immagine");
+      const mediaResponse = await adminJson<Array<ProfileImage & { kind?: string }>>("/api/admin/media?kind=immagine");
       if (mediaResponse.ok) setImages((await mediaResponse.json()).filter((item: any) => item.kind === "immagine"));
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Caricamento non riuscito."); } finally { setLoading(false); }
   }
@@ -50,13 +50,17 @@ export default function PeoplePage() {
     setUploadingFor(targetId ?? "new"); setError("");
     const data = new FormData();
     data.set("file", file); data.set("kind", "immagine"); data.set("title", targetName?.trim() || file.name);
-    const token = document.cookie.match(/(?:^|; )cgv_csrf=([^;]+)/)?.[1];
+    const csrfCookie = process.env.NODE_ENV === "production" ? "__Host-cgv_csrf" : "cgv_csrf";
+    const token = document.cookie.match(new RegExp(`(?:^|; )${csrfCookie}=([^;]+)`))?.[1];
     try {
       const response = await fetch("/api/admin/media", { method: "POST", headers: token ? { "x-csrf-token": decodeURIComponent(token) } : undefined, body: data });
-      if (!response.ok) { const result = await response.json().catch(() => ({})); throw new Error(result.error || "Caricamento immagine non riuscito."); }
-      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(await adminErrorMessage(response, "Caricamento immagine non riuscito."));
+      }
+      const result = await response.json() as { id?: unknown };
+      if (typeof result.id !== "string") throw new Error("Il server non ha restituito l’identificativo dell’immagine.");
       const photoUrl = `/api/media/${result.id}`;
-      setImages((current) => [...current, { id: result.id, title: targetName || file.name, filename: file.name }]);
+      setImages((current) => [...current, { id: result.id as string, title: targetName || file.name, filename: file.name }]);
       if (targetId) setPeople((current) => current.map((person) => person.id === targetId ? { ...person, photo_url: photoUrl } : person));
       else setForm((current) => ({ ...current, photo_url: photoUrl }));
       setNotice("Immagine caricata. Salva la persona per pubblicare la foto.");

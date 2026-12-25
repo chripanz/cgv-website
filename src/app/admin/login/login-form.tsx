@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { adminJson } from "@/components/admin/admin-fetch";
+import { adminErrorMessage, adminJson } from "@/components/admin/admin-fetch";
 import { ArrowLeft, ArrowRight } from "@/components/public/icons";
 
 export default function LoginForm() {
@@ -17,17 +17,16 @@ export default function LoginForm() {
     setLoading(true);
     const fd = new FormData(e.currentTarget as HTMLFormElement);
     try {
-      const res = await adminJson("/api/auth/login", {
+      const res = await adminJson<{ mustChangePassword?: boolean; error?: string }>("/api/auth/login", {
         method: "POST",
         body: { username: fd.get("username"), password: fd.get("password") },
       });
       if (res.ok) {
-        const data = await res.json().catch(() => ({}));
+        const data: { mustChangePassword?: boolean; error?: string } = await res.json().catch(() => ({}));
         router.push(data.mustChangePassword ? "/admin/password" : "/admin/dashboard");
         router.refresh();
       } else {
-        const data = await res.json().catch(() => ({}));
-        setError(data.error || "Credenziali non valide.");
+        setError(await adminErrorMessage(res, "Credenziali non valide."));
       }
     } catch {
       setError("Impossibile contattare il server. Riprova più tardi.");

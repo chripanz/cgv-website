@@ -1,33 +1,25 @@
-"use server";
-
 import { q } from "./db";
 import { r2Put } from "./r2";
 
-const BACKUP_TABLES = [
-  "admins",
-  "sessions",
-  "settings",
-  "contents",
-  "people",
-  "people_roles",
-  "news_articles",
-  "media",
-  "admin_logs",
-  "login_attempts",
-  "cache_version",
-  "backups",
-];
+// Only application data needed to rebuild the public site is backed up.
+// Authentication secrets, session tokens, IP history, and operational logs
+// must never be copied into the shared media bucket.
+const BACKUP_QUERIES = [
+  ["admins", `SELECT id, username, role, is_active, is_superadmin, must_change_password, created_at, updated_at FROM admins`],
+  ["settings", `SELECT key, value, updated_at FROM settings`],
+  ["contents", `SELECT id, type, slug, title, body, status, version, created_at, updated_at FROM contents`],
+  ["people", `SELECT id, role, name, photo_url, order_index, is_active, created_at, updated_at FROM people`],
+  ["people_roles", `SELECT role_key, label, order_index, created_at, updated_at FROM people_roles`],
+  ["news_articles", `SELECT id, title, slug, category, content, status, is_pinned, published_at, created_at, updated_at FROM news_articles`],
+  ["media", `SELECT id, title, description, kind, variable_name, filename, r2_key, mime_type, size, uploaded_at FROM media`],
+] as const;
 
 /** Esegue un backup logico di D1: esporta tutte le tabelle in JSON su R2 (prefisso backups/). */
 export async function backupD1(): Promise<{ success: boolean; key?: string; error?: string }> {
   try {
     const data: Record<string, unknown[]> = {};
-    for (const table of BACKUP_TABLES) {
-      try {
-        data[table] = await q<any>(`SELECT * FROM ${table}`);
-      } catch {
-        data[table] = [];
-      }
+    for (const [table, statement] of BACKUP_QUERIES) {
+      data[table] = await q<Record<string, unknown>>(statement);
     }
     const payload = JSON.stringify(
       { exported_at: new Date().toISOString(), data },
@@ -38,8 +30,8 @@ export async function backupD1(): Promise<{ success: boolean; key?: string; erro
     const key = `backups/d1-${ts}.json`;
     await r2Put(key, payload, "application/json");
     return { success: true, key };
-  } catch (err: any) {
-    return { success: false, error: err?.message ?? String(err) };
+  } catch {
+    return { success: false, error: "Backup D1 non riuscito." };
   }
 }
 
@@ -53,8 +45,8 @@ export async function backupR2Catalog(): Promise<{ success: boolean; key?: strin
     const key = `backups/r2-catalog-${ts}.json`;
     await r2Put(key, JSON.stringify(manifest, null, 2), "application/json");
     return { success: true, key };
-  } catch (err: any) {
-    return { success: false, error: err?.message ?? String(err) };
+  } catch {
+    return { success: false, error: "Backup catalogo R2 non riuscito." };
   }
 }
 

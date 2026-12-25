@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
-import { adminJson } from "@/components/admin/admin-fetch";
+import { adminErrorMessage, adminJson } from "@/components/admin/admin-fetch";
 import { DeleteButton } from "@/components/admin/delete-button";
 import { NewsBlockEditor } from "@/components/admin/news-block-editor";
 import { NewsArticlePreview } from "@/components/admin/news-article-preview";
@@ -18,6 +18,7 @@ import {
   EyeIcon,
   ExternalLinkIcon,
 } from "@/components/public/icons";
+import type { NewsArticle } from "@/types";
 
 const CATEGORY_HINTS: Record<string, string> = {
   iniziativa: "Eventi, progetti e attività del Comitato Genitori.",
@@ -46,7 +47,7 @@ export default function NewsEditPage() {
   useEffect(() => {
     if (isNew) return;
     setLoading(true);
-    adminJson(`/api/admin/news/${params.id}`, { method: "GET" })
+    adminJson<NewsArticle>(`/api/admin/news/${params.id}`, { method: "GET" })
       .then(async (res) => {
         if (res.ok) {
           const data = await res.json();
@@ -81,8 +82,7 @@ export default function NewsEditPage() {
         router.refresh();
         return;
       }
-      const data = await res.json().catch(() => ({}));
-      setError(data.error || "Salvataggio fallito.");
+      setError(await adminErrorMessage(res, "Salvataggio fallito."));
     } catch {
       setError("Impossibile contattare il server. Riprova.");
     }

@@ -1,15 +1,15 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { getAdminFromRequest, invalidateSession, parseSessionCookieValue } from "@/lib/auth";
+import { getAdminFromRequest, invalidateSession, parseSessionCookieValue, getTrustedClientIp, SESSION_COOKIE, CSRF_COOKIE } from "@/lib/auth";
 import { logAdminAction } from "@/lib/logging";
 
 export async function POST(request: Request) {
-  const ip = request.headers.get("x-forwarded-for") ?? request.headers.get("x-real-ip") ?? "unknown";
-  const isSecure = request.url.startsWith("https://");
+  const ip = getTrustedClientIp(request);
+  const isSecure = process.env.NODE_ENV === "production";
   const cookieStore = await cookies();
 
   let adminId: string | null = null;
-  const sessionCookie = cookieStore.get("cgv_session");
+  const sessionCookie = cookieStore.get(SESSION_COOKIE);
   const parsed = sessionCookie ? parseSessionCookieValue(sessionCookie.value) : null;
   if (parsed) {
     const result = await getAdminFromRequest({
@@ -34,14 +34,14 @@ export async function POST(request: Request) {
     ip,
   });
 
-  cookieStore.set("cgv_session", "", {
+  cookieStore.set(SESSION_COOKIE, "", {
     httpOnly: true,
     secure: isSecure,
     sameSite: "lax",
     path: "/",
     maxAge: 0,
   });
-  cookieStore.set("cgv_csrf", "", {
+  cookieStore.set(CSRF_COOKIE, "", {
     httpOnly: false,
     secure: isSecure,
     sameSite: "lax",

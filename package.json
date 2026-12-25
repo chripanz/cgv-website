@@ -5,9 +5,11 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "postbuild": "node scripts/scrub-build-env.mjs",
     "build:worker": "opennextjs-cloudflare build",
-    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "postbuild:worker": "node scripts/scrub-build-env.mjs",
+    "preview": "opennextjs-cloudflare build && node scripts/scrub-build-env.mjs && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && node scripts/scrub-build-env.mjs && opennextjs-cloudflare deploy",
     "start": "next start",
     "lint": "eslint"
   },

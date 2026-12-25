@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { categoryLabel, formatDate, readingMinutes } from "@/lib/site-content";
+import { categoryLabel, formatDate, plainTextContent, readingMinutes } from "@/lib/site-content";
 import { CloseIcon, ClockIcon } from "@/components/public/icons";
 
 type PreviewArticle = {
@@ -41,7 +41,7 @@ export function NewsArticlePreview({
   }, [open, onClose]);
 
   if (!open) return null;
-  const content = article.content?.trim();
+  const content = plainTextContent(article.content);
 
   return (
     <div
@@ -87,7 +87,7 @@ export function NewsArticlePreview({
           <div className="shell grid items-start gap-8 py-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_270px] lg:gap-12">
             <article className="rich-content min-w-0 max-w-[72ch]">
               {content ? (
-                <div className="rich-content" dangerouslySetInnerHTML={{ __html: content }} />
+                <div className="rich-content whitespace-pre-wrap">{content}</div>
               ) : (
                 <p className="text-mist">Il testo della notizia apparirà qui.</p>
               )}

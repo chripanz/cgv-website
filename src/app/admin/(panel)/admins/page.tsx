@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { adminJson } from "@/components/admin/admin-fetch";
+import { adminErrorMessage, adminJson } from "@/components/admin/admin-fetch";
 import {
   AdminPageHeader,
   EmptyState,
@@ -12,6 +12,12 @@ import { UserCogIcon } from "@/components/public/icons";
 
 const ROLE_LABELS: Record<string, string> = {
   admin: "Amministratore",
+};
+
+type AdminListPayload = {
+  admins: Array<{ id: string; username: string; role: string; is_active: boolean | number; is_superadmin?: boolean | number; created_at?: string }>;
+  can_disable: boolean;
+  can_delete: boolean;
 };
 
 export default function AdminsPage() {
@@ -29,7 +35,7 @@ export default function AdminsPage() {
 
   async function loadAdmins() {
     try {
-      const res = await adminJson("/api/admin/admins", { method: "GET" });
+      const res = await adminJson<AdminListPayload>("/api/admin/admins", { method: "GET" });
       if (res.ok) {
         const data = await res.json();
         setAdmins(Array.isArray(data?.admins) ? data.admins : []);
@@ -47,7 +53,7 @@ export default function AdminsPage() {
     setError("");
     const active = !Boolean(admin.is_active);
     const response = await adminJson(`/api/admin/admins/${admin.id}`, { method: "PATCH", body: { is_active: active } });
-    if (!response.ok) { const data = await response.json().catch(() => ({})); setError(data.error || "Modifica non riuscita."); return; }
+    if (!response.ok) { setError(await adminErrorMessage(response, "Modifica non riuscita.")); return; }
     setNotice(active ? "Account riattivato." : "Account disattivato e sessioni chiuse.");
     await loadAdmins();
   }
@@ -55,7 +61,7 @@ export default function AdminsPage() {
   async function removeAdmin(admin: any) {
     if (!window.confirm(`Eliminare definitivamente l’account «${admin.username}»?`)) return;
     const response = await adminJson(`/api/admin/admins/${admin.id}`, { method: "DELETE" });
-    if (!response.ok) { const data = await response.json().catch(() => ({})); setError(data.error || "Eliminazione non riuscita."); return; }
+    if (!response.ok) { setError(await adminErrorMessage(response, "Eliminazione non riuscita.")); return; }
     setNotice("Account eliminato.");
     await loadAdmins();
   }
@@ -79,8 +85,7 @@ export default function AdminsPage() {
         setForm({ username: "", password: "" });
         await loadAdmins();
       } else {
-        const data = await res.json().catch(() => ({}));
-        setError(data.error || "Creazione fallita.");
+        setError(await adminErrorMessage(res, "Creazione fallita."));
       }
     } catch {
       setError("Impossibile contattare il server. Riprova.");
