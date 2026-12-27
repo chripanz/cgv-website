@@ -10,7 +10,7 @@ const valid = (name: unknown, role: unknown) => typeof name === "string" && name
 export async function GET(request: Request) {
   try { await assertAdmin(request); } catch (e: any) { return NextResponse.json({ error: e.message }, { status: e.status ?? 401 }); }
   const people = await q<any>(`SELECT * FROM people ORDER BY order_index, name`);
-  const safePeople = people.map((person) => ({ ...person, photo_url: isSafePhotoUrl(person.photo_url) ? person.photo_url : null }));
+  const safePeople = people.map((person) => ({ ...person, is_active: Boolean(person.is_active), photo_url: isSafePhotoUrl(person.photo_url) ? person.photo_url : null }));
   const defaultRoles = [
     { role_key: "presidente", label: "Presidente", order_index: 0 },
     { role_key: "vicepresidente", label: "Vicepresidente", order_index: 1 },

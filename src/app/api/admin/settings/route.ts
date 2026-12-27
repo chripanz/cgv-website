@@ -5,12 +5,16 @@ import { logAdminAction } from "@/lib/logging";
 import { rebuildPublicCache } from "@/lib/cache-rebuild";
 import { SITE_SETTING_CATALOG } from "@/lib/setting-catalog";
 import { readJsonObject } from "@/lib/input-validation";
+import { isHomeNavbarConfig } from "@/components/public/navigation";
 
 const validKey = (key: unknown): key is string => typeof key === "string" && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/.test(key);
 const knownKeys = new Set<string>(SITE_SETTING_CATALOG.map((item) => item.key));
 const urlKeys = new Set(["social_facebook", "social_instagram", "cgv_statuto_url", "scuola_registro_url", "scuola_calendario_url", "scuola_orario_url", "libri_link_listini", "mercatino_link_calendario"]);
 function validValue(key: unknown, value: unknown): value is string {
   if (typeof key !== "string" || !knownKeys.has(key) || typeof value !== "string" || value.length > 2000) return false;
+  if (key === "home_navbar" && value !== "") {
+    try { if (!isHomeNavbarConfig(JSON.parse(value))) return false; } catch { return false; }
+  }
   if (urlKeys.has(key) && value !== "") {
     try { const url = new URL(value); if (!(["https:", "http:"].includes(url.protocol) && !url.username && !url.password)) return false; }
     catch { return false; }

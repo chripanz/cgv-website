@@ -8,7 +8,6 @@ import {
   mercatinoState,
   PAGE_META,
   interpolateSettings,
-  plainTextContent,
   resolveContentBody,
   resolveLinks,
   displayName,
@@ -17,6 +16,7 @@ import {
   type AsideLink,
 } from "@/lib/site-content";
 import { isSafePhotoUrl } from "@/lib/input-validation";
+import { RichContent } from "@/components/public/rich-content";
 import {
   ArrowLeft,
   ArrowRight,
@@ -191,7 +191,7 @@ export default async function ContentPage({ params }: PageProps) {
   );
 
   const meta = PAGE_META[slug];
-  const body = plainTextContent(interpolateSettings(resolveContentBody(slug, content.body, settings), settings));
+  const body = interpolateSettings(resolveContentBody(slug, content.body, settings), settings);
   const title = interpolateSettings(content.title, settings, false);
   const asideLinks = getAsideLinks(slug, settings);
   const eyebrow = meta?.eyebrow ?? (type === "page" ? "Pagina" : "Sezione");
@@ -285,7 +285,7 @@ export default async function ContentPage({ params }: PageProps) {
             </div>
           )}
 
-          <div className="rich-content max-w-[72ch] whitespace-pre-wrap">{body}</div>
+          <RichContent html={body} className="max-w-[72ch]" />
 
           {slug === "verbali" && (
             <section className="mt-14">

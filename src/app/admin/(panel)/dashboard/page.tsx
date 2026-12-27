@@ -8,6 +8,7 @@ import {
   ArrowRight,
   ImageIcon,
   LayersIcon,
+  MenuIcon,
   NewspaperIcon,
   PlusIcon,
   ScrollTextIcon,
@@ -67,6 +68,12 @@ export default async function Dashboard() {
   ];
 
   const actions = [
+    {
+      href: "/admin/navbar",
+      title: "Navbar del sito",
+      text: "Modifica le voci e il pulsante del menu pubblico.",
+      icon: MenuIcon,
+    },
     {
       href: "/admin/contents/new",
       title: "Nuovo contenuto",

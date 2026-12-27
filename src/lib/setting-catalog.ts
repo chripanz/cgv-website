@@ -1,4 +1,5 @@
 export const SITE_SETTING_CATALOG = [
+  { key: "home_navbar", fallback: "", usage: "Voci e pulsante della navigazione pubblica. Modifica da Navbar nel pannello." },
   { key: "home_hero_title", fallback: "La scuola cresce quando le famiglie ci sono.", usage: "Titolo principale della homepage." },
   { key: "home_hero_text", fallback: "Siamo il Comitato Genitori dell’Istituto Tecnico Statale Francesco Viganò. Mettiamo in relazione famiglie e scuola, con idee concrete e partecipazione.", usage: "Testo iniziale della homepage." },
   { key: "home_hero_primary_label", fallback: "Conosci il Comitato", usage: "Etichetta del pulsante principale della homepage." },

@@ -36,6 +36,7 @@ const NAV_GROUPS: {
     label: "Contenuti",
     items: [
       { href: "/admin/contents", label: "Contenuti", icon: LayersIcon },
+      { href: "/admin/navbar", label: "Navbar", icon: MenuIcon },
       { href: "/admin/news", label: "News", icon: NewspaperIcon },
       { href: "/admin/people", label: "Persone", icon: UsersIcon },
       { href: "/admin/media", label: "Verbali", icon: ScrollTextIcon },

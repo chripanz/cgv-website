@@ -5,9 +5,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BrandLockup } from "./brand";
 import { CloseIcon, MenuIcon } from "./icons";
-import { NAV_LINKS, isActivePath } from "./navigation";
+import { isActivePath, type HomeNavbarConfig } from "./navigation";
 
-export function Navbar() {
+export function Navbar({ config }: { config: HomeNavbarConfig }) {
   const pathname = usePathname() ?? "/";
   const [open, setOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
@@ -41,7 +41,7 @@ export function Navbar() {
       <div className="shell flex min-h-[76px] items-center justify-between gap-5">
         <BrandLockup compact />
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Navigazione principale">
-          {NAV_LINKS.map((link) => (
+          {config.links.map((link) => (
             <Link
               key={link.href}
               href={link.href}
@@ -54,9 +54,9 @@ export function Navbar() {
           ))}
         </nav>
         <div className="flex items-center gap-3">
-          <Link href="/page/contatti" className="hidden border border-accent bg-accent px-4 py-2.5 text-[13px] font-semibold text-accent-ink transition-colors hover:bg-accent-hover sm:inline-flex">
-            CONTATTI
-          </Link>
+          {config.cta && <Link href={config.cta.href} className="hidden border border-accent bg-accent px-4 py-2.5 text-[13px] font-semibold uppercase text-accent-ink transition-colors hover:bg-accent-hover sm:inline-flex">
+            {config.cta.label}
+          </Link>}
           <button
             type="button"
             onClick={() => setOpen((value) => !value)}
@@ -72,7 +72,7 @@ export function Navbar() {
       {open && (
         <nav id="mobile-nav" className="absolute inset-x-0 top-full border-b border-line bg-surface shadow-lg lg:hidden" aria-label="Navigazione mobile">
           <div className="shell flex flex-col py-2">
-            {NAV_LINKS.map((link) => (
+            {config.links.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
@@ -83,9 +83,9 @@ export function Navbar() {
                 {link.label}
               </Link>
             ))}
-            <Link href="/page/contatti" className="mt-4 mb-2 inline-flex justify-center bg-accent px-4 py-3 text-sm font-semibold text-accent-ink">
-              Partecipa al Comitato
-            </Link>
+            {config.cta && <Link href={config.cta.href} onClick={() => setOpen(false)} className="mt-4 mb-2 inline-flex justify-center bg-accent px-4 py-3 text-sm font-semibold text-accent-ink">
+              {config.cta.mobileLabel}
+            </Link>}
           </div>
         </nav>
       )}
