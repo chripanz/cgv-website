@@ -165,7 +165,7 @@ export default function ContentEditPage() {
               <label htmlFor="body" className="field-label">
                 Corpo della pagina
               </label>
-              <NewsBlockEditor label="Contenuto della pagina" initialValue={content.body ?? ""} onChange={(body) => setContent((current: any) => ({ ...current, body }))} />
+              <NewsBlockEditor key={content.id ? `loaded-${content.id}` : `initial-${params.id}`} label="Contenuto della pagina" initialValue={content.body ?? ""} onChange={(body) => setContent((current: any) => ({ ...current, body }))} />
               <p className="mt-2.5 text-xs leading-relaxed text-fog">
                 Componi la pagina con blocchi. Puoi usare anche segnaposto come <code className="font-mono text-mist">{"{cgv_email}"}</code> per inserire i valori del pannello. Se lasci vuoto il corpo, la pagina mostra il testo redazionale predefinito.
               </p>

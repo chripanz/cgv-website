@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { createElement, useEffect, useRef, type ReactNode } from "react";
 import { categoryLabel, formatDate, plainTextContent, readingMinutes } from "@/lib/site-content";
 import { CloseIcon, ClockIcon } from "@/components/public/icons";
 
@@ -11,6 +11,77 @@ type PreviewArticle = {
   published_at?: string | null;
   created_at?: string | null;
 };
+
+const SAFE_TAGS = new Set([
+  "a", "blockquote", "br", "caption", "div", "em", "figcaption", "figure",
+  "h1", "h2", "h3", "h4", "hr", "i", "img", "li", "ol", "p", "section",
+  "strong", "b", "table", "tbody", "td", "th", "thead", "tr", "u", "ul",
+]);
+
+const OMIT_TAGS = new Set(["script", "style", "iframe", "object", "embed", "form", "input", "button", "template", "noscript", "svg", "math"]);
+
+function safeHref(value: string): string | null {
+  const href = value.trim();
+  if (/^(https?:\/\/|mailto:|\/(?!\/)|#)/i.test(href)) return href;
+  return null;
+}
+
+function safeImageSrc(value: string): string | null {
+  const src = value.trim();
+  if (/^(https?:\/\/|\/(?!\/))/i.test(src)) return src;
+  return null;
+}
+
+function renderSafeNode(node: Node, key: string): ReactNode {
+  if (node.nodeType === Node.TEXT_NODE) return node.textContent;
+  if (!(node instanceof Element)) return null;
+
+  const tag = node.tagName.toLowerCase();
+  if (OMIT_TAGS.has(tag)) return null;
+  const children = Array.from(node.childNodes).map((child, index) => renderSafeNode(child, `${key}-${index}`));
+  if (!SAFE_TAGS.has(tag)) return children;
+
+  const props: Record<string, string | number> = { key };
+  const title = node.getAttribute("title");
+  if (title) props.title = title;
+
+  if (tag === "a") {
+    const href = node.getAttribute("href");
+    const safe = href ? safeHref(href) : null;
+    if (!safe) return children;
+    props.href = safe;
+    if (node.getAttribute("class") === "news-button") props.className = "news-button";
+    if (node.getAttribute("target") === "_blank") {
+      props.target = "_blank";
+      props.rel = "noopener noreferrer";
+    }
+  }
+
+  if (tag === "img") {
+    const src = node.getAttribute("src");
+    const safe = src ? safeImageSrc(src) : null;
+    if (!safe) return null;
+    props.src = safe;
+    props.alt = node.getAttribute("alt") ?? "";
+  }
+
+  if (tag === "td" || tag === "th") {
+    for (const attr of ["colspan", "rowspan"] as const) {
+      const value = Number(node.getAttribute(attr));
+      if (Number.isInteger(value) && value >= 1 && value <= 100) {
+        props[attr === "colspan" ? "colSpan" : "rowSpan"] = value;
+      }
+    }
+  }
+
+  return createElement(tag, props, ...children);
+}
+
+function renderSafeRichHtml(html: string): ReactNode[] {
+  if (typeof DOMParser === "undefined") return [html];
+  const parsed = new DOMParser().parseFromString(html, "text/html");
+  return Array.from(parsed.body.childNodes).map((node, index) => renderSafeNode(node, `rich-${index}`));
+}
 
 export function NewsArticlePreview({
   article,
@@ -42,6 +113,7 @@ export function NewsArticlePreview({
 
   if (!open) return null;
   const content = plainTextContent(article.content);
+  const richContent = renderSafeRichHtml(article.content ?? "");
 
   return (
     <div
@@ -87,7 +159,7 @@ export function NewsArticlePreview({
           <div className="shell grid items-start gap-8 py-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_270px] lg:gap-12">
             <article className="rich-content min-w-0 max-w-[72ch]">
               {content ? (
-                <div className="rich-content whitespace-pre-wrap">{content}</div>
+                <div className="rich-content">{richContent}</div>
               ) : (
                 <p className="text-mist">Il testo della notizia apparirà qui.</p>
               )}

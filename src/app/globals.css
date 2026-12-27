@@ -143,12 +143,16 @@
   .document-toolbar-separator { align-self: stretch; width: 1px; margin-inline: 0.3rem; background: var(--color-line); }
   .document-toolbar-spacer { flex: 1 1 auto; }
   .document-paper { display: grid; gap: 0; padding: clamp(0.75rem, 3vw, 2rem); }
-  .document-row { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) 1.5rem; align-items: start; gap: 0.25rem; border: 1px solid transparent; background: var(--color-surface); }
+  .document-row { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) 2rem; align-items: start; gap: 0.25rem; border: 1px solid transparent; background: var(--color-surface); }
   .document-row + .document-row { border-top-color: var(--color-line); }
   .document-row.is-dragging { opacity: 0.45; }
   .document-drag-handle { display: grid; align-content: center; justify-items: center; gap: 3px; min-height: 100%; padding: 0.5rem 0.25rem; color: var(--color-fog); cursor: grab; user-select: none; -webkit-user-select: none; }
   .document-drag-handle:active { cursor: grabbing; }
   .document-drag-handle span { width: 12px; height: 1.5px; background: currentColor; }
+  .document-actions { display: grid; justify-items: center; gap: 0.25rem; padding: 0.25rem 0; }
+  .document-action { width: 1.5rem; height: 1.5rem; color: var(--color-fog); font-size: 0.8rem; line-height: 1; }
+  .document-action:disabled { opacity: 0.25; }
+  .document-action:not(:disabled):hover { color: var(--color-accent); }
   .document-editable { min-height: 3.4rem; max-width: 76ch; width: 100%; margin-inline: auto; padding: 0.9rem 0.5rem; outline: none; }
   .document-editable h1, .document-editable h2, .document-editable h3, .document-editable h4 { color: var(--color-paper); font-family: var(--font-sans); font-weight: 650; line-height: 1.18; }
   .document-editable h1 { margin-top: 0.5rem; font-size: clamp(1.8rem, 4vw, 2.6rem); }
@@ -157,7 +161,7 @@
   .document-editable h4 { margin-top: 1.5rem; font-size: 1.15rem; }
   .document-editable.is-focused { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 24%, transparent); }
   .document-editable:focus-visible { outline: none; }
-  .document-remove { align-self: start; margin: 0.4rem; color: var(--color-fog); font-size: 1.15rem; line-height: 1; opacity: 0.5; }
+  .document-remove { align-self: start; margin: 0.1rem; color: var(--color-fog); font-size: 1.15rem; line-height: 1; opacity: 0.5; }
   .document-remove:hover { color: var(--color-err); opacity: 1; }
   .document-add-row { position: relative; display: flex; justify-content: center; padding: 0.85rem; }
   .document-add-button { border: 1px solid var(--color-line-strong); background: var(--color-surface); padding: 0.55rem 0.9rem; color: var(--color-mist); font-size: 0.8rem; font-weight: 650; }

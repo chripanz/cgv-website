@@ -162,6 +162,16 @@ export function NewsBlockEditor({ initialValue, onChange, label = "Contenuto" }:
     setDraggingId("");
   }
 
+  function moveBlock(id: string, direction: -1 | 1) {
+    const from = blocks.findIndex((block) => block.id === id);
+    const to = from + direction;
+    if (from < 0 || to < 0 || to >= blocks.length) return;
+    const next = [...blocks];
+    const [item] = next.splice(from, 1);
+    next.splice(to, 0, item);
+    commit(next);
+  }
+
   const tool = (text: string, command: string, value?: string) => <button key={`${command}-${value ?? ""}`} type="button" title={text} aria-label={text} onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand(command, value)} className="document-tool">{text}</button>;
 
   return <section aria-label={label} className="document-editor">
@@ -184,12 +194,16 @@ export function NewsBlockEditor({ initialValue, onChange, label = "Contenuto" }:
     </div>
 
     {sourceOpen ? <textarea aria-label="Codice HTML del contenuto" spellCheck={false} value={source} onChange={(event) => editSource(event.target.value)} className="document-source" placeholder="<p>Scrivi il contenuto in HTML…</p>" /> : <div className="document-paper">
-      {blocks.map((block) => <div key={block.id} className={`document-row ${draggingId === block.id ? "is-dragging" : ""}`} onDragOver={(event) => event.preventDefault()} onDrop={(event) => dropBlock(block.id, event)}>
+      {blocks.map((block, index) => <div key={block.id} className={`document-row ${draggingId === block.id ? "is-dragging" : ""}`} onDragOver={(event) => event.preventDefault()} onDrop={(event) => dropBlock(block.id, event)}>
         <button type="button" draggable aria-label={`Sposta blocco: ${blockLabel(block.html)}`} title="Trascina per riordinare" onDragStart={(event) => { event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", block.id); setDraggingId(block.id); }} onDragEnd={() => setDraggingId("")} className="document-drag-handle select-none">
           <span /><span /><span />
         </button>
         <div ref={(element) => { if (element) { editorRefs.current.set(block.id, element); if (element.dataset.initialized !== "true") { element.innerHTML = block.html; element.dataset.initialized = "true"; } } else editorRefs.current.delete(block.id); }} contentEditable suppressContentEditableWarning spellCheck onFocus={() => setActiveId(block.id)} onInput={() => syncBlock(block.id)} onKeyUp={() => setActiveId(block.id)} onMouseUp={() => setActiveId(block.id)} className={`document-editable rich-content ${activeId === block.id ? "is-focused" : ""}`} />
-        <button type="button" aria-label="Rimuovi blocco" title="Rimuovi blocco" onClick={() => commit(blocks.filter((item) => item.id !== block.id))} className="document-remove">×</button>
+        <div className="document-actions">
+          <button type="button" aria-label="Sposta blocco in alto" title="Sposta in alto" disabled={index === 0} onClick={() => moveBlock(block.id, -1)} className="document-action">↑</button>
+          <button type="button" aria-label="Sposta blocco in basso" title="Sposta in basso" disabled={index === blocks.length - 1} onClick={() => moveBlock(block.id, 1)} className="document-action">↓</button>
+          <button type="button" aria-label="Rimuovi blocco" title="Rimuovi blocco" onClick={() => commit(blocks.filter((item) => item.id !== block.id))} className="document-remove">×</button>
+        </div>
       </div>)}
       <div className="document-add-row" ref={addMenuRef}>
         <button type="button" aria-expanded={addMenuOpen} onClick={() => setAddMenuOpen((open) => !open)} className="document-add-button"><span aria-hidden="true">＋</span> Aggiungi blocco</button>

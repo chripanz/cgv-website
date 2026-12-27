@@ -172,6 +172,7 @@ export default function NewsEditPage() {
             </div>
 
             <NewsBlockEditor
+              key={article.id ? `loaded-${article.id}` : `initial-${params.id}`}
               initialValue={article.content ?? ""}
               onChange={(content) => setArticle((current: any) => ({ ...current, content }))}
             />

@@ -20,7 +20,7 @@ export async function GET(
     [id]
   );
   if (!row) return NextResponse.json({ error: "Non trovato." }, { status: 404 });
-  return NextResponse.json(row);
+  return NextResponse.json({ ...row, is_pinned: Number(row.is_pinned) === 1 });
 }
 
 export async function PUT(

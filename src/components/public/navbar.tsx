@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BrandLockup } from "./brand";
 import { CloseIcon, MenuIcon } from "./icons";
 import { NAV_LINKS, isActivePath } from "./navigation";
@@ -10,18 +10,34 @@ import { NAV_LINKS, isActivePath } from "./navigation";
 export function Navbar() {
   const pathname = usePathname() ?? "/";
   const [open, setOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
     };
+    const onOutsidePointer = (event: PointerEvent) => {
+      if (event.target instanceof Node && !headerRef.current?.contains(event.target)) setOpen(false);
+    };
+    let previousY = window.scrollY;
+    const onScroll = () => {
+      const currentY = window.scrollY;
+      if (currentY > previousY) setOpen(false);
+      previousY = currentY;
+    };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onOutsidePointer);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onOutsidePointer);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, [open]);
 
   return (
-    <header className="site-header sticky top-0 z-50 border-b border-line bg-surface/93 backdrop-blur-sm">
+    <header ref={headerRef} className="site-header sticky top-0 z-50 border-b border-line bg-surface/93 backdrop-blur-sm">
       <div className="shell flex min-h-[76px] items-center justify-between gap-5">
         <BrandLockup compact />
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Navigazione principale">
